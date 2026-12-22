@@ -1,6 +1,8 @@
 'use strict';
 // The engine. Stages are in level*.js, monsters in monsters.js, all wording in texts.js. Physics bodies are invisible boxes; each has a separate picture that follows it.
-const W=854,H=480,T=48,BASE=384,X=window.TEXT;
+// W is how much of the world fits across: 854 on a normal screen, more on a long phone, so there are no bars at the sides
+let W=854;const FIGHT=854,WMAX=1440;
+const H=480,T=48,BASE=384,X=window.TEXT;
 let stageNo=0,L,WORLD,ARENA;
 // Your own pictures (custom.js, made from the images folder) replace the built-in ones: first this city's, then the ones for all cities.
 const OWN=window.CUSTOM||{map:{},img:{},anchor:{},land:{},music:{},plain:[]};
@@ -10,14 +12,23 @@ for(const k in OWN.map)if(k.startsWith('c0:')&&ART[k.slice(3)])ART[k.slice(3)]=O
 Object.assign(ART,OWN.img);
 {const set=Phaser.GameObjects.Image.prototype.setTexture;Phaser.GameObjects.Image.prototype.setTexture=function(k,f){return set.call(this,typeof k==='string'?art(k):k,f)}}
 function themeNow(th){const t={...th};for(const k of['sky','far','mid','ground','fill','plat','cliff'])if(own(k))t[k]=k;if(OWN.plain.includes(artCity)||OWN.plain.includes(0))for(const k of['far','mid'])if(!own(k))t[k]='blank';return t}
-function setStage(n){stageNo=n;L=window.STAGES[n]||window.DRAFTS[n];WORLD=L.tiles*T;ARENA=WORLD-W}
+function setStage(n){stageNo=n;L=window.STAGES[n]||window.DRAFTS[n];WORLD=L.tiles*T;ARENA=WORLD-FIGHT}
 setStage(0);
 const $=s=>document.querySelector(s);
+function fit(){
+  // opened from an iPhone's home screen, innerHeight can come out too small when held sideways; 100vh is right there
+  let vh=innerHeight;if(navigator.standalone){const p=document.createElement('i');p.style.cssText='position:fixed;top:0;height:100vh;visibility:hidden';document.body.append(p);vh=Math.max(vh,p.offsetHeight);p.remove()}
+  document.documentElement.style.setProperty('--H',vh+'px');
+  const vw=innerWidth,w=Math.max(FIGHT,Math.min(WMAX,Math.round(H*vw/vh/2)*2)),k=Math.min(vw/w,vh/H),f=$('#frame').style;f.width=w*k+'px';f.height=H*k+'px';f.setProperty('--u',H*k/22.5+'px');
+  if(w===W)return;W=w;if(!game?.isBooted)return;game.scale.resize(W,H);const s=scene||game.scene.getScene('title');if(s?.skyPic)sizeSky(s);if(scene?.bossOn)scene.cameras.main.scrollX=WORLD-W;
+}
+function sizeSky(s){const p=s.skyPic,wide=p.frame.realWidth;p.setScale(1);if(wide<=W+32)p.setDisplaySize(W+32,H+32);s.skySpare=Math.max(0,wide-W-32);p.x=-16}
 const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 // x of the body centre inside each picture (facing right)
 const ANCHOR={hero_idle:32,hero_jump:40,hero_shoot:32,hero_run0:43,hero_run1:43,hero_run2:43,hero_run3:43,hero_rs0:40,hero_rs1:40,hero_rs2:40,hero_rs3:40,
   sold_walk0:24,sold_walk1:24,sold_walk2:24,sold_walk3:24,sold_shoot:48,sold_hit:35,sold_ko:54,vil_shout:34,vil_fright:34,vil_run:52};
 
+addEventListener('resize',fit);
 // ---------------------------------------------------------------- input
 const keys={left:0,right:0,down:0,jump:0,shoot:0,power:0},pressed={jump:0,power:0};
 // physical key positions, so an Arabic keyboard layout works too
@@ -64,12 +75,15 @@ const stageName=n=>`${X.stage} ${ar(n+1)}${X.cities[n]?': '+X.cities[n]:''}`;
 const wallet=()=>`<p class="wallet"><img src="${ART.coin0}" alt=""> ${X.wallet}: ${ar(Save.d.coins)}</p>`;
 function titleScreen(){
   $('#hud').hidden=true;const returning=Save.d.done>0||Save.d.coins>0,play=()=>Save.d.done>0||Save.d.coins>0?mapScreen():newRun(0),user=Account.mode==='user';
-  screen(`<h1>${X.gameName}</h1>${returning?wallet():''}<div><button class="go" id="start">${X.start}</button>${returning?`<button class="go shop" id="shop">${X.shop}</button>`:''}</div>${online()?`<div><button class="go alt" id="who">${user?safe(Account.name||P.account):P.signIn}</button></div>`:''}${keyHelp()}`,'title');
+  screen(`<h1>${X.gameName}</h1>${returning?wallet():''}<div><button class="go" id="start">${X.start}</button>${returning?`<button class="go shop" id="shop">${X.shop}</button>`:''}</div>${online()?`<div><button class="go alt" id="who">${user?safe(Account.name||P.account):P.signIn}</button></div>`:''}${isTouch&&!Turn.app()&&!document.fullscreenElement?`<button class="plain" id="full">⛶ ${X.fullScreen}</button>`:''}${keyHelp()}`,'title');
+  if($('#full'))on('#full',async()=>{if(!Turn.can)return homeTip();await Turn.full();titleScreen()});
   if(returning)on('#shop',()=>shopScreen(titleScreen));
   if(online())on('#who',()=>user?accountScreen():signScreen(titleScreen,titleScreen));
   on('#start',()=>Account.mode==='guest'&&!Account.chosen?signScreen(play,titleScreen):play()).focus();topBox();
   if(Account.problem){toast(P.errors[Account.problem]||P.errors.unknown,3200);Account.problem=''}else if(Account.back){Account.back=false;if(!Account.name)nameScreen(titleScreen);else toast(`${P.hello} ${Account.name}`,2000)}
 }
+// an iPhone hides the browser's bars only for a game opened from its home screen
+function homeTip(){screen(`<h2>${X.homeTitle}</h2><ol class="form steps">${X.homeSteps.map((t,i)=>`<li><i>${ar(i+1)}</i><span>${t}</span></li>`).join('')}</ol><p class="hint">${X.homeNote}</p><button class="go" id="back">${X.back}</button>`,'sign');on('#back',titleScreen).focus({preventScroll:true})}
 // the nine cities on one winding road, right to left and back
 function mapScreen(){
   $('#hud').hidden=true;const now=Math.min(Save.d.done,8);
@@ -93,7 +107,7 @@ function shopScreen(back,focus='#back'){
   on('#back',back);const f=$(focus);(f.disabled?$('#back'):f).focus({preventScroll:true});
 }
 function newRun(n=stageNo){run={coins:0,lives:Save.lives,kills:0,support:0,lifeCoins:0};enterStage(n)}
-function enterStage(n){setStage(n);Snd.restart();Object.assign(run,{coins:0,kills:0,cp:-1,time:0,doubled:false,taken:new Set()});startScene();toast(stageName(n),2200)}
+function enterStage(n){if(isTouch)Turn.full();setStage(n);Snd.restart();Object.assign(run,{coins:0,kills:0,cp:-1,time:0,doubled:false,taken:new Set()});startScene();toast(stageName(n),2200)}
 function startScene(){screen('');$('#hud').hidden=false;$('#boss').hidden=$('#say').hidden=true;$('#fade').classList.remove('on');game.scene.stop('title');game.scene.stop('stage');game.scene.start('stage');Snd.music(true)}
 function pause(){
   if(!scene||scene.over||scene.scene.isPaused())return;scene.scene.pause();Snd.music(false);Save.write();
@@ -142,15 +156,15 @@ function hud(s){
 
 // ---------------------------------------------------------------- scenery shared by title and stage
 function backdrop(s,th=themeNow(STAGES[0].theme)){
-  s.skyPic=s.add.image(-16,-16,th.sky).setOrigin(0).setScrollFactor(0).setDepth(-10);const wide=s.skyPic.width;if(wide<=W+32)s.skyPic.setDisplaySize(W+32,H+32);s.skySpare=Math.max(0,wide-W-32);
+  s.skyPic=s.add.image(-16,-16,th.sky).setOrigin(0).setScrollFactor(0).setDepth(-10);sizeSky(s);
   s.clouds=[[80,60,'cloud1'],[330,110,'cloud2'],[520,40,'cloud1'],[820,90,'cloud2']].map(([x,y,k])=>s.add.image(x,y,k).setScrollFactor(0).setDepth(-9).setVisible(!OWN.plain.includes(artCity)||!!own(k)));
-  s.layers=[[th.far,110,.12],[th.mid,152,.35]].map(([k,y,f],i)=>({f,im:[0,1].map(()=>s.add.image(0,y,k).setOrigin(0).setScrollFactor(0).setDepth(-8+i))}));
+  s.layers=[[th.far,110,.12],[th.mid,152,.35]].map(([k,y,f],i)=>({f,im:[0,1,2].map(()=>s.add.image(0,y,k).setOrigin(0).setScrollFactor(0).setDepth(-8+i))}));
   s.scenery=DEPTH.make(s);
 }
 function moveBackdrop(s,x,dt){
   if(s.scenery)return DEPTH.move(s,s.scenery,x,dt);
   if(s.skySpare)s.skyPic.x=-16-Math.round(s.skySpare*(scene===s?x/Math.max(1,WORLD-W):(1-Math.cos(x*.002))/2)); // a full picture drifts slowly from one end to the other
-  for(const l of s.layers){const o=Math.round(x*l.f)%1024;l.im[0].x=-o;l.im[1].x=1024-o}
+  for(const l of s.layers){const o=Math.round(x*l.f)%1024;l.im.forEach((p,i)=>p.x=i*1024-o)}
   for(const c of s.clouds){c.x-=dt*.006;if(c.x<-80)c.x=W+80}
 }
 const img=(s,k)=>s.textures.get(art(k)).getSourceImage();
@@ -172,7 +186,7 @@ function duckPicture(st){
 }
 class Title extends Phaser.Scene{
   constructor(){super('title')}
-  create(){artCity=1;Snd.menu();backdrop(this);strip(this,'titleground',W,96);this.add.image(0,BASE,'titleground').setOrigin(0);this.add.image(110,BASE+4,OWN.land[1]?.[0]||'tower1').setOrigin(.5,1);this.add.image(395,BASE+3,'aloe').setOrigin(.5,1);
+  create(){artCity=1;Snd.menu();backdrop(this);strip(this,'titleground',WMAX,96);this.add.image(0,BASE,'titleground').setOrigin(0);this.add.image(110,BASE+4,OWN.land[1]?.[0]||'tower1').setOrigin(.5,1);this.add.image(395,BASE+3,'aloe').setOrigin(.5,1);
     this.hero=this.add.image(250,BASE+2,'hero_run0').setOrigin(.5,1);(homeScreen||titleScreen)();homeScreen=null}
   update(t,dt){this.x=(this.x||0)+dt*.15;moveBackdrop(this,this.x,dt);this.hero.setTexture('hero_run'+(Math.floor(t/110)%4))}
 }
@@ -403,7 +417,7 @@ class Stage extends Phaser.Scene{
   // ---------------------------------------------------------- boss
   bossRect(){return this.rect(this.boss.x,this.boss.feet,this.boss.kind.w,this.boss.kind.h)}
   startBoss(){
-    this.bossOn=true;this.locked=true;this.hero.body.setVelocityX(0);const cam=this.cameras.main;cam.stopFollow();this.tweens.add({targets:cam,scrollX:ARENA,scrollY:0,duration:700});
+    this.bossOn=true;this.locked=true;this.hero.body.setVelocityX(0);const cam=this.cameras.main;cam.stopFollow();this.tweens.add({targets:cam,scrollX:WORLD-W,scrollY:0,duration:700});
     this.zone(ARENA-20,-300,24,H+300,this.solids);this.zone(WORLD-126,-300,24,H+300,this.solids);
     this.villain.setVisible(true);Snd.music(true,true);say(X.villain,X.stages[stageNo].villainStart,3000);$('#boss span').textContent=X.stages[stageNo].monster;
     const kind=MONSTERS[L.monster];this.boss={kind,x:ARENA+560,feet:-60,hp:kind.hp,state:'wait',t:0,dir:-1,fighting:false,turn:0};kind.create(this,this.boss);
@@ -458,5 +472,5 @@ const IMAGES={};
   document.querySelectorAll('[data-art]').forEach(i=>i.src=ART[i.dataset.art]);
   await Account.start();
   await new Promise(Loader.finish);
-  game=new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',pixelArt:true,backgroundColor:'#54a8d2',banner:false,audio:{noAudio:true},scale:{mode:Phaser.Scale.NONE},physics:{default:'arcade',arcade:{gravity:{y:1500}}},scene:[Boot,Title,Stage]});
+  fit();game=new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',pixelArt:true,backgroundColor:'#54a8d2',banner:false,audio:{noAudio:true},scale:{mode:Phaser.Scale.NONE},physics:{default:'arcade',arcade:{gravity:{y:1500}}},scene:[Boot,Title,Stage]});
 })();

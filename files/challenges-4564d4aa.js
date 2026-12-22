@@ -4,7 +4,7 @@
 const TILE=48,FLOOR=384;
 const box=(x,feet,w,h)=>new Phaser.Geom.Rectangle(x-w/2,feet-h,w,h);
 const hero_stay=st=>st.hero.body.setVelocity(0,-120); // a fish never throws the hero off a boat
-const seen=(st,x,pad=60)=>x>st.cameras.main.scrollX-pad&&x<st.cameras.main.scrollX+854+pad;
+const seen=(st,x,pad=60)=>x>st.cameras.main.scrollX-pad&&x<st.cameras.main.scrollX+W+pad;
 window.CHALLENGES={
   // ropes: [x, top, bottom] - hold jump to climb, let go to slide down, down to slide faster
   ropes:{
@@ -24,12 +24,12 @@ window.CHALLENGES={
     update(st,dt){
       const w=st.winds.find(w=>st.hero.x>w.a&&st.hero.x<w.b),t=w?st.now%(w.on+w.off):0,force=w?(t<w.on?Math.min(1,t/250,(w.on-t)/250):0):0,hint=w&&t>w.on+w.off-500;
       st.push=w?w.push*force:0;st.windNow=w&&(force>0||hint)?1:0;const cam=st.cameras.main;
-      for(const s of st.streaks){const show=!!w&&(force>.1||(hint&&s.sp>1.15));if(show&&!s.visible)s.setPosition(cam.scrollX+Math.random()*854,cam.scrollY+60+Math.random()*320);s.setVisible(show).setAlpha(force>.1?.75:.4);if(show){s.x+=Math.sign(w.push)*s.sp*(force>.1?700:260)*dt/1000;if(s.x>cam.scrollX+860)s.x=cam.scrollX-30;if(s.x<cam.scrollX-34)s.x=cam.scrollX+854}}
+      for(const s of st.streaks){const show=!!w&&(force>.1||(hint&&s.sp>1.15));if(show&&!s.visible)s.setPosition(cam.scrollX+Math.random()*W,cam.scrollY+60+Math.random()*320);s.setVisible(show).setAlpha(force>.1?.75:.4);if(show){s.x+=Math.sign(w.push)*s.sp*(force>.1?700:260)*dt/1000;if(s.x>cam.scrollX+W+6)s.x=cam.scrollX-30;if(s.x<cam.scrollX-34)s.x=cam.scrollX+W}}
     }},
 
   // fog: [from, to]
   fog:{
-    create(st,list){st.fogs=list.map(([a,b])=>[a*TILE,b*TILE]);st.fogPics=[0,1,2].map(()=>st.add.image(0,0,'fog').setOrigin(0).setScrollFactor(0).setDepth(4.6).setAlpha(0));st.fogA=0},
+    create(st,list){st.fogs=list.map(([a,b])=>[a*TILE,b*TILE]);st.fogPics=[0,1,2,3].map(()=>st.add.image(0,0,'fog').setOrigin(0).setScrollFactor(0).setDepth(4.6).setAlpha(0));st.fogA=0},
     update(st,dt){const on=st.fogs.some(([a,b])=>st.hero.x>a&&st.hero.x<b);st.fogA+=((on?1:0)-st.fogA)*Math.min(1,dt/500);const o=(st.now*.02+st.cameras.main.scrollX*.6)%512;st.fogPics.forEach((p,i)=>p.setX(Math.round(i*512-o)).setAlpha(st.fogA))}},
 
   // boats: [x, top, width, distance in tiles, speed] - sail when boarded, come back when left
