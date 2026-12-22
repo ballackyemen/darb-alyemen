@@ -97,7 +97,7 @@ function shopScreen(back,focus='#back'){
   on('#back',back);const f=$(focus);(f.disabled?$('#back'):f).focus({preventScroll:true});
 }
 function newRun(n=stageNo){run={coins:0,lives:Save.lives,kills:0,support:0,lifeCoins:0};enterStage(n)}
-function enterStage(n){if(isTouch)Turn.full();setStage(n);Snd.restart();Object.assign(run,{coins:0,kills:0,cp:-1,time:0,doubled:false,taken:new Set()});startScene();toast(stageName(n),2200)}
+function enterStage(n){if(More.needs(n).length)return waitFor(n);if(isTouch)Turn.full();setStage(n);Snd.restart();Object.assign(run,{coins:0,kills:0,cp:-1,time:0,doubled:false,taken:new Set()});startScene();toast(stageName(n),2200)}
 function startScene(){screen('');$('#hud').hidden=false;$('#boss').hidden=$('#say').hidden=true;$('#fade').classList.remove('on');game.scene.stop('title');game.scene.stop('stage');game.scene.start('stage');Snd.music(true)}
 function pause(){
   if(!scene||scene.over||scene.scene.isPaused())return;scene.scene.pause();Snd.music(false);Save.write();
@@ -165,7 +165,7 @@ function strip(s,name,w,h,th=themeNow(STAGES[0].theme)){ // paints a block of gr
 }
 // your landmarks stand on wide, flat ground, well apart from each other
 function landmarkSpots(){const a=[];let last=-99;for(const[f,t]of L.ground)if(t-f>=8)for(let x=f+Math.min(6,(t-f)/2);x<=t-4;x+=18)if(x-last>=15){a.push(x);last=x}return a}
-class Boot extends Phaser.Scene{constructor(){super('boot')}create(){for(const[k,im]of Object.entries(IMAGES))this.textures.addImage(k,im);const g=this.textures.createCanvas('dot',4,4);g.getContext().fillStyle='#fff';g.getContext().fillRect(0,0,4,4);g.refresh();this.scene.start('title')}}
+class Boot extends Phaser.Scene{constructor(){super('boot')}create(){game.booted=true;for(const[k,im]of Object.entries(IMAGES))this.textures.addImage(k,im);const g=this.textures.createCanvas('dot',4,4);g.getContext().fillStyle='#fff';g.getContext().fillRect(0,0,4,4);g.refresh();this.scene.start('title')}}
 // the crouching picture is folded from the shooting one, so it follows your own fighter picture too
 const DUCK_H=44;
 function duckPicture(st){
@@ -454,14 +454,24 @@ class Stage extends Phaser.Scene{
 Account.onchange=()=>{if(game&&!scene&&$('#screen').classList.contains('title'))titleScreen()};
 // ---------------------------------------------------------------- start: decode art and fonts, then boot
 const IMAGES={};
+const decode=(k,src)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{IMAGES[k]=i;if(game?.booted&&!game.textures.exists(k))game.textures.addImage(k,i);ok()};i.onerror=no;i.src=src});
+// On the website the opening screen comes first; the other pictures (window.LATER, written by build_assets.mjs) follow while the player is in the menus.
+const More=(()=>{
+  const list=window.LATER||{},had={},ready=new Set();
+  const get=k=>had[k]??=(async()=>{const set=JSON.parse(await Loader.text(...list[k]));await Promise.all(Object.entries(set).map(([n,src])=>{if(!(n in ART))ART[n]=src;return decode(n,ART[n])}));ready.add(k)})().catch(e=>{delete had[k];throw e});
+  const needs=n=>['more','c'+(n+1)].filter(k=>list[k]&&!ready.has(k));
+  return{needs,stage:n=>Promise.all(needs(n).map(get)),async quietly(){try{await More.stage(Math.min(Save.d.done,STAGES.length-1));new Image().src=MAPPIC;for(let i=0;i<STAGES.length;i++)await More.stage(i)}catch{}}};
+})();
+function waitFor(n){ // only when someone starts a stage before its pictures have arrived
+  screen(`<h2>${stageName(n)}</h2><p>${X.loading}</p>`);const page=$('#screen').firstChild;
+  More.stage(n).then(()=>page.isConnected&&enterStage(n),()=>{if(!page.isConnected)return;page.innerHTML=`<h2>${X.noNet}</h2><button class="go" id="retry">${X.tryAgain}</button>`;on('#retry',()=>waitFor(n)).focus()});
+}
 (async()=>{
-  const face=(k,range)=>new FontFace('Handjet',`url(data:font/woff2;base64,${FONTS[k]})`,{weight:'700',unicodeRange:range}).load().then(f=>document.fonts.add(f)).catch(()=>{}).then(step);
-  let ready=0;const all=Object.keys(ART).length+2,step=()=>Loader.at(.95*++ready/all);
-  await Promise.all([face('arabic','U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF'),face('latin','U+0000-00FF,U+2000-206F'),
-    ...Object.entries(ART).map(([k,src])=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{IMAGES[k]=i;step();ok()};i.onerror=no;i.src=src}))]);
+  const who=Account.start(),keys=Object.keys(ART);let n=0;const step=()=>Loader.at(.95*++n/(keys.length+1));
+  await Promise.all([document.fonts.load('700 20px Handjet','ابت 123').catch(()=>{}).then(step),...keys.map(k=>decode(k,ART[k]).then(step))]);
   document.title=X.gameName;document.querySelectorAll('[data-text]').forEach(e=>e.textContent=X[e.dataset.text]);
   document.querySelectorAll('[data-art]').forEach(i=>i.src=ART[i.dataset.art]);
-  await Account.start();
+  await who;
   await new Promise(Loader.finish);
-  fit();game=new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',pixelArt:true,backgroundColor:'#54a8d2',banner:false,audio:{noAudio:true},scale:{mode:Phaser.Scale.NONE},physics:{default:'arcade',arcade:{gravity:{y:1500}}},scene:[Boot,Title,Stage]});
+  fit();game=new Phaser.Game({type:Phaser.AUTO,width:W,height:H,parent:'game',pixelArt:true,backgroundColor:'#54a8d2',banner:false,audio:{noAudio:true},scale:{mode:Phaser.Scale.NONE},physics:{default:'arcade',arcade:{gravity:{y:1500}}},scene:[Boot,Title,Stage]});More.quietly();
 })();
