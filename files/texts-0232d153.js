@@ -16,6 +16,7 @@ window.TEXT={
 
   // الأزرار والشاشات - buttons and screens
   stage:'المرحلة', start:'ابدأ اللعب', next:'المرحلة التالية', soon:'المرحلة التالية قريبًا', again:'العب مرة أخرى',
+  family:'العائلة', familyThanks:'شكرًا يا بطل! عادت الفرحة إلى مدينتنا!',
   cityFreed:'تحررت', won:'انتصرت!', coins:'العملات', kills:'الأعداء المهزومون', time:'الوقت',
   gameOver:'انتهت المحاولات', tryAgain:'حاول مرة أخرى', pause:'استراحة', resume:'متابعة', mute:'كتم الصوت', unmute:'تشغيل الصوت', restart:'من البداية',
   walk:'مشي', space:'مسافة', jump:'قفز', shoot:'إطلاق', support:'دعم', duck:'انحناء',

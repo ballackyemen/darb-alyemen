@@ -196,7 +196,7 @@ class Stage extends Phaser.Scene{
   constructor(){super('stage')}
   create(){
     scene=this;releaseAll();hudKey='';
-    Object.assign(this,{now:0,over:false,locked:false,hearts:Save.hearts,powerUntil:0,friendUntil:0,shield:0,strike:null,flashUntil:0,push:0,climbing:false,rope:null,invUntil:0,stunUntil:0,jumping:false,shootUntil:0,nextShot:0,coyote:0,buffer:-999,bossOn:false,boss:null,facing:1,duck:false,duckAt:0,dropUntil:0,enemies:[],coins:[],boxes:[],pickups:[],bossHits:0,dead:false,plants:[]});
+    Object.assign(this,{now:0,over:false,locked:false,hearts:Save.hearts,powerUntil:0,friendUntil:0,shield:0,strike:null,flashUntil:0,push:0,climbing:false,rope:null,invUntil:0,stunUntil:0,jumping:false,shootUntil:0,nextShot:0,coyote:0,buffer:-999,bossOn:false,boss:null,facing:1,duck:false,duckAt:0,dropUntil:0,enemies:[],coins:[],boxes:[],pickups:[],bossHits:0,dead:false,plants:[],party:null,walk:0});
     const rise=L.rise||0;this.physics.world.setBounds(0,-400-rise,WORLD,H+800+rise);this.cameras.main.setBounds(0,-rise,WORLD,H+rise);
     artCity=stageNo+1;const theme=themeNow(L.theme);backdrop(this,theme);
     this.solids=this.physics.add.staticGroup();this.planks=this.physics.add.staticGroup();
@@ -266,6 +266,7 @@ class Stage extends Phaser.Scene{
     this.updateSupport(dt);this.updateShots(dt,hero,hit);
     if(!this.dead){this.updateItems(dt,hero,hit);this.updateEnemies(dt,hero,hit)}
     if(this.bossOn)this.updateBoss(dt,hero,hit);else if(L.finish){if(this.hero.x>L.finish*T&&!this.over&&!this.dead)this.finishPractice()}else if(this.hero.x>ARENA+150&&!this.dead)this.startBoss();
+    if(this.party)PARTY.update(this,dt);
     moveBackdrop(this,this.cameras.main.scrollX,dt);DEPTH.sway(this,dt);
     const f=Math.floor(this.now/420)%2;for(const w of this.water)if(L.gap==='water'&&w.f!==f){w.f=f;w.setTexture('water'+f)}
     hud(this);
@@ -274,7 +275,7 @@ class Stage extends Phaser.Scene{
   updateHero(dt){
     const b=this.hero.body,free=!this.locked&&!this.dead,power=this.now<this.powerUntil,ground=b.blocked.down||b.touching.down;
     if(this.dead){this.pic.x=this.hero.x;this.pic.y=this.hero.y+42;this.pic.angle+=dt*.3*this.facing;return}
-    const turn=free?keys.right-keys.left:0,duck=this.duck=!!(free&&keys.down&&ground&&!this.climbing&&this.now>=this.stunUntil),dir=duck?0:turn,max=power?300:225,stunned=this.now<this.stunUntil;
+    const turn=free?keys.right-keys.left:this.walk||0,duck=this.duck=!!(free&&keys.down&&ground&&!this.climbing&&this.now>=this.stunUntil),dir=duck?0:turn,max=power?300:225,stunned=this.now<this.stunUntil;
     if(!stunned){const want=dir*max+this.push*(ground?.7:1),step=(ground?1900:1300)*dt/1000;b.setVelocityX(b.velocity.x+Phaser.Math.Clamp(want-b.velocity.x,-step,step));if(turn)this.facing=turn}
     if(!duck)this.duckAt=this.now;else if(this.now-this.duckAt>200&&[-18,0,18].every(d=>{const g=this.top(this.hero.x+d);return g<H&&g>b.bottom+8})){this.dropUntil=this.now+250;this.duckAt=this.now} // never lets go above water or a pit
     for(const c of this.systems)c.hero?.(this,dt,b,free,dir);
@@ -455,7 +456,7 @@ class Stage extends Phaser.Scene{
     this.time.delayedCall(1400,()=>{this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
     this.time.delayedCall(1500,()=>say(X.villain,X.stages[stageNo].villainEnd,2400));
     this.time.delayedCall(2700,()=>{this.setPic(this.villain,'vil_run',1,BASE-108);this.tweens.add({targets:this.villain,x:WORLD+120,duration:800})});
-    this.time.delayedCall(3700,()=>{Snd.play('win');Save.finish(stageNo);Revenue.pause('cityFreed',winScreen)});
+    this.time.delayedCall(3500,()=>{Save.finish(stageNo);PARTY.start(this,()=>{Snd.music(false);Revenue.pause('cityFreed',winScreen)})});
   }
 }
 
