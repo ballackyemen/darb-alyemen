@@ -211,7 +211,7 @@ class Stage extends Phaser.Scene{
     L.boxes.forEach(([x,what],i)=>{const y=this.top(x*T+24)-184,z=zone(x*T,y,T,T,this.solids);z.pic=this.add.image(x*T+24,y+24,'box').setDepth(3);z.what=what;z.id='b'+i;if(run.taken.has(z.id)){z.used=true;z.pic.setTexture('box_used')}this.boxes.push(z)});
     L.coins.forEach(([x,h,n,arc],j)=>{for(let i=0;i<n;i++){const id=`c${j}_${i}`;if(run.taken.has(id))continue;const lift=arc?Math.sin((i+.5)/n*Math.PI)*70:0;this.coins.push(Object.assign(this.add.image((x+i*.9)*T+12,BASE-h-lift,'coin0').setDepth(3),{id}))}});
     this.flags=L.checkpoints.map((x,i)=>Object.assign(this.add.image(x*T,this.top(x*T)+2,run.cp>=i?'flag1':'flag0').setOrigin(.1,1).setDepth(1),{done:run.cp>=i}));
-    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);
+    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);for(const x of L.monkeys||[])this.addEnemy('monkey',x*T);
     // villain waits on his rock at the far end
     if(L.finish)this.goal=this.add.image(L.finish*T,this.top(L.finish*T)+2,'flag0').setOrigin(.1,1).setDepth(1);
     this.add.image(WORLD+6,BASE+4,theme.cliff).setOrigin(1,1).setDepth(1);this.villain=this.add.image(WORLD-62,BASE-108,'vil_shout').setDepth(2);this.setPic(this.villain,'vil_shout',-1);this.villain.setVisible(false);
@@ -245,10 +245,11 @@ class Stage extends Phaser.Scene{
     }
   }
   addEnemy(kind,x){
-    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'}}[kind];
+    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'},rat:{hp:1,r:0,w:54,h:32,pic:'rat0'},squirrel:{hp:2,r:0,w:46,h:42,pic:'squirrel0'},monkey:{hp:2,r:30,w:56,h:42,pic:'monkey0'}}[kind];
     const e={kind,x,feet:BASE-seg[2]*T,dir:-1,hp:k.hp,lo:c(x-170,seg[0]*T+k.r,seg[1]*T-k.r),hi:c(x+130,seg[0]*T+k.r,seg[1]*T-k.r),state:'walk',t:0,cool:700,w:k.w,h:k.h};
     if(kind==='bird'){e.home=e.feet=e.feet-135;e.lo=x-150;e.hi=x+150}
     if(kind==='drone'){e.floor=e.feet;e.home=e.feet=e.feet-128;e.lo=x-140;e.hi=x+140;e.vx=0;e.cool=300}
+    if(kind==='monkey')Object.assign(e,{feet:e.feet+2,a:seg[0]*T+30,b:seg[1]*T-30});
     e.pic=this.add.image(x,e.feet+2,k.pic).setDepth(4);if(kind!=='soldier')e.pic.setOrigin(.5,1);this.enemies.push(e);
   }
   rect(x,feet,w,h){return new Phaser.Geom.Rectangle(x-w/2,feet-h,w,h)}
@@ -379,11 +380,11 @@ class Stage extends Phaser.Scene{
   }
   hitEnemy(e,dmg,dir,free=false){
     e.hp-=dmg;this.burst(e.x,e.feet-e.h*.6,e.kind==='crab'?0xee6a3c:0xffe679,6);
-    if(e.hp>0&&e.kind==='drone'){Snd.play('hit');e.flash=this.now+70;return}
+    if(e.hp>0&&['drone','squirrel','monkey'].includes(e.kind)){Snd.play('hit');e.flash=this.now+70;return}
     if(e.hp>0){Snd.play('hit');e.state='hit';e.t=180;e.dir=-dir;return}
-    Snd.play('stomp');e.state='ko';e.t=900;run.kills++;if(!free)this.charge(['soldier','drone'].includes(e.kind)?2:1);
+    Snd.play('stomp');e.state='ko';e.t=900;run.kills++;if(!free)this.charge(['soldier','drone','monkey'].includes(e.kind)?2:1);
     if(e.kind==='drone'){const g=Math.min(this.top(e.x),H+60);e.pic.clearTint();this.tweens.add({targets:e.pic,y:g,angle:dir*150,duration:Math.max(120,(g-e.feet)*2.6),ease:'Quad.in',onComplete:()=>{e.pic.setVisible(false);if(g<H)this.pop(e.x,g)}});return}
-    if(e.kind!=='soldier'){e.pic.setFlipY(true);this.tweens.add({targets:e.pic,y:e.kind==='bird'?this.top(e.x)-6:e.pic.y-30,duration:e.kind==='bird'?380:160,ease:'Quad.in',yoyo:e.kind==='crab'})}else this.setPic(e.pic,'sold_ko',e.dir,e.feet+3);
+    if(e.kind!=='soldier'){e.pic.setFlipY(true);this.tweens.add({targets:e.pic,y:e.kind==='bird'?this.top(e.x)-6:e.pic.y-30,duration:e.kind==='bird'?380:160,ease:'Quad.in',yoyo:e.kind!=='bird'})}else this.setPic(e.pic,'sold_ko',e.dir,e.feet+3);
     this.tweens.add({targets:e.pic,alpha:0,delay:600,duration:300});
   }
   updateEnemies(dt,hero,hit){
@@ -392,7 +393,8 @@ class Stage extends Phaser.Scene{
       if(e.state==='ko'){e.t-=dt;if(e.t<=0){e.pic.destroy();return false}return true}
       if(e.x<cam-160||e.x>cam+W+160)return true;
       const dx=hx-e.x,near=Math.abs(dx)<430&&Math.abs(b.bottom-e.feet)<130&&!this.locked;e.cool-=dt;e.t-=dt;
-      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);
+      if(e.gone){e.pic.destroy();return false}
+      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);else if(e.kind==='monkey')this.runMonkey(e,dt,dx,b);else if(e.kind==='rat'||e.kind==='squirrel')this.runBeast(e,dt,dx);
       else if(e.state==='hit'){this.setPic(e.pic,'sold_hit',e.dir,e.feet+2);if(e.t<=0)e.state='walk'}
       else if(e.state==='aim'){ // a clear pause before the shot, so it can be jumped
         this.setPic(e.pic,'sold_shoot',e.dir,e.feet+2);e.pic.setTint(Math.floor(this.now/80)%2&&e.t<350?0xffb0a0:0xffffff);
@@ -425,6 +427,31 @@ class Stage extends Phaser.Scene{
     e.pic.setTexture('drone'+Math.floor(this.now/45)%4).setFlipX(e.face>0).setPosition(Math.round(e.x),Math.round(e.feet)).setAngle(C(e.vx*.05,-9,9));
     if(this.now<e.flash)e.pic.setTintFill(0xffffff);else if(e.state==='warn'&&Math.floor(this.now/70)%2)e.pic.setTint(0xff6a5a);else e.pic.clearTint();
   }
+  // rats run straight on and out of sight; squirrels hop closer, crouch for a moment, then jump to bite
+  runBeast(e,dt,dx){
+    const s=dt/1000,C=Phaser.Math.Clamp,floor=BASE+2;e.vx??=0;e.vy??=0;
+    if(e.kind==='rat'){e.vx=e.dir*e.speed;if(e.x<ARENA-40||e.x>WORLD-110)e.gone=true;e.pic.setTexture('rat'+Math.floor(this.now/60+e.lo)%4)}
+    else{
+      const down=e.feet>=floor&&e.vy>=0;if(down){e.feet=floor;e.vy=0;e.vx=0}
+      if(e.state==='walk'){if(down&&e.t<=0){e.dir=dx>0?1:-1;if(Math.abs(dx)<190&&!this.locked){e.state='warn';e.t=420;Snd.play('squeak')}else{e.vy=-340;e.vx=e.dir*190;e.t=560}}}
+      else if(e.state==='warn'){if(e.t<=0){e.state='leap';e.dir=dx>0?1:-1;e.vy=-450;e.vx=C(dx/.55,-340,340);e.t=80;Snd.play('jump')}}
+      else if(e.state==='leap'&&down&&e.t<=0){e.state='walk';e.t=750}
+      e.pic.setTexture(e.state==='leap'?'squirrel2':'squirrel'+(e.feet<floor-4?1:0)).setScale(1,e.state==='warn'?.84+.05*Math.sin(this.now*.05):1);
+      if(this.now<e.flash)e.pic.setTintFill(0xffffff);else if(e.state==='warn'&&Math.floor(this.now/70)%2)e.pic.setTint(0xff8a70);else e.pic.clearTint();
+      e.vy+=1600*s;e.feet=Math.min(floor,e.feet+e.vy*s)
+    }
+    e.x+=e.vx*s;if(e.kind==='squirrel')e.x=C(e.x,ARENA+24,WORLD-150);e.pic.setFlipX(e.dir<0).setY(Math.round(e.feet)+1);
+  }
+  // a young baboon: walks about, crouches and flashes when the hero comes close, then leaps at him; it never leaves its own ground
+  runMonkey(e,dt,dx,b){
+    const s=dt/1000,C=Phaser.Math.Clamp;e.floor??=e.feet;let step=0;
+    if(e.state==='walk'){step=e.dir*66;if(e.x<=Math.max(e.lo,e.a))e.dir=1;if(e.x>=Math.min(e.hi,e.b))e.dir=-1;if(e.cool<=0&&!this.locked&&Math.abs(dx)<240&&Math.abs(b.bottom-e.floor)<130){e.state='warn';e.t=440;Snd.play('squeak')}}
+    else if(e.state==='warn'){e.dir=dx>0?1:-1;if(e.t<=0){e.state='leap';e.vy=-480;e.vx=C(dx/.6,-330,330);Snd.play('jump')}}
+    else if(e.state==='leap'){step=e.vx;e.vy+=1600*s;e.feet+=e.vy*s;if(e.feet>=e.floor&&e.vy>0){e.feet=e.floor;e.state='walk';e.cool=1100;e.lo=e.x-120;e.hi=e.x+120;this.burst(e.x,e.floor,0xf2d592,4)}}
+    e.x=C(e.x+step*s,e.a,e.b);const air=e.state==='leap';
+    e.pic.setTexture(air?'monkey_j':'monkey'+(e.state==='walk'?Math.floor(this.now/110)%4:0)).setOrigin(e.dir>0?.42:.58,1).setFlipX(e.dir<0).setScale(1,e.state==='warn'?.86+.04*Math.sin(this.now*.05):1).setY(Math.round(e.feet)+1);
+    if(this.now<e.flash)e.pic.setTintFill(0xffffff);else if(e.state==='warn'&&Math.floor(this.now/70)%2)e.pic.setTint(0xff8a70);else e.pic.clearTint();
+  }
   dropBomb(x,y){Snd.play('drop');this.eshots.push({blast:true,soft:0xffb070,g:900,vx:0,vy:30,pic:this.add.image(x,y,'drone_bomb').setDepth(5)})}
   // a small explosion on the ground
   pop(x,y,hurts){Snd.play('box');this.burst(x,y-14,0xff9a3c,12);const p=this.add.image(x,y+4,'boom').setOrigin(.5,1).setScale(.5).setDepth(6);this.time.delayedCall(130,()=>p.destroy());if(hurts)this.hurtBox(x-32,y-46,64,46)}
@@ -451,7 +478,7 @@ class Stage extends Phaser.Scene{
     const o=this.boss,b=this.hero.body,rage=o.hp<=o.kind.hp/2,wide=o.kind.air?95:0,lo=ARENA+138-wide,hi=WORLD-262+wide;o.t-=dt;
     if(o.state==='drop'){o.v+=1500*dt/1000;o.feet+=o.v*dt/1000;const land=BASE+2-(o.kind.air||0);if(o.feet>=land){o.feet=land;if(!o.kind.air){this.cameras.main.shake(350,.014);Snd.play('slam')}this.burst(o.x,BASE,0xf2d592,40);o.state='walk';o.t=900;o.fighting=true;this.locked=false;$('#boss').hidden=false;$('#boss .bar i').style.width='100%'}}
     else if(o.fighting)o.kind.think(this,o,dt,rage,lo,hi);
-    o.x=Phaser.Math.Clamp(o.x,lo,hi);if(own('mon_idle'))this.drawOwnMonster(o);else o.kind.draw(this,o,dt);
+    if(o.state!=='down')o.x=Phaser.Math.Clamp(o.x,lo,hi);if(own('mon_idle'))this.drawOwnMonster(o);else o.kind.draw(this,o,dt);
     for(const p of o.parts)if(this.now<o.flash)p.setTintFill(0xffffff);else if(rage&&o.state!=='down')p.setTint(0xffc0b0);else p.clearTint();
     if(o.state!=='down'&&this.villain.texture.key===art('vil_shout'))this.villain.y=BASE-108-(Math.floor(this.now/260)%6===0?4:0);
     if(o.fighting&&!o.safe&&!this.dead&&hit(hero,this.bossRect())){
@@ -465,9 +492,9 @@ class Stage extends Phaser.Scene{
   }
   bossDown(){
     const o=this.boss;o.fighting=false;o.state='down';o.t=0;this.over=true;this.locked=true;this.hero.body.setVelocityX(0);run.kills++;$('#boss').hidden=true;Snd.music(false);Snd.play('slam');
-    for(const q of this.eshots)q.pic.destroy();this.eshots=[];for(const e of this.enemies)if(e.kind==='drone'&&e.state!=='ko'&&e.x>ARENA)this.hitEnemy(e,99,1,true);this.setPic(this.villain,'vil_fright',-1,BASE-108);
+    for(const q of this.eshots)q.pic.destroy();this.eshots=[];for(const e of this.enemies)if(e.state!=='ko'&&e.x>ARENA-60)this.hitEnemy(e,99,1,true);this.setPic(this.villain,'vil_fright',-1,BASE-108);
     for(let i=0;i<8;i++)this.time.delayedCall(i*170,()=>{this.burst(o.x+Phaser.Math.Between(-80,80),BASE-Phaser.Math.Between(10,120),i%2?0xffe679:o.kind.color,16);this.cameras.main.shake(90,.006);Snd.play('box')});
-    this.time.delayedCall(1400,()=>{this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
+    this.time.delayedCall(1400,()=>{if(o.kind.flees){o.flee=true;o.dir=-1;const to=WORLD-W-130;this.tweens.add({targets:o,x:to,duration:Math.min(1900,(o.x-to)*2.3)})}else this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
     this.time.delayedCall(1500,()=>say(X.villain,X.stages[stageNo].villainEnd,2400));
     this.time.delayedCall(2700,()=>{this.setPic(this.villain,'vil_run',1,BASE-108);this.tweens.add({targets:this.villain,x:WORLD+120,duration:800})});
     this.time.delayedCall(3500,()=>{Save.finish(stageNo);PARTY.start(this,()=>{Snd.music(false);Revenue.pause('cityFreed',winScreen)})});

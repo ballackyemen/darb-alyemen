@@ -22,6 +22,8 @@ window.Snd=(()=>{
     coin:()=>{const t=ac.currentTime;tone(988,988,.07,'square',.09,t);tone(1319,1319,.2,'square',.09,t+.07)},
     box:()=>{noise(.12,.2,900);tone(180,360,.12,'triangle',.25)},stomp:()=>tone(300,70,.15,'square',.18),hit:()=>tone(200,120,.06,'square',.1),
     hurt:()=>tone(420,80,.35,'sawtooth',.17),power:()=>[0,4,7,12].forEach((n,i)=>tone(hz(64+n),hz(64+n),.14,'square',.13,ac.currentTime+i*.07)),
+    roar:()=>{noise(.9,.35,700);tone(150,60,.9,'sawtooth',.2)},
+    squeak:()=>{const t=ac.currentTime;tone(1500,2300,.07,'square',.06,t);tone(1700,2500,.07,'square',.06,t+.09)},zap:()=>{tone(1400,220,.28,'sawtooth',.13);noise(.2,.12,4200)},
     beep:()=>tone(1250,1250,.07,'square',.07),drop:()=>tone(900,260,.45,'triangle',.14),beam:()=>{tone(520,130,.7,'sawtooth',.14);noise(.6,.16,3200)},
     plane:()=>{tone(70,130,1.5,'sawtooth',.13);noise(1.5,.14,500)},
     slam:()=>{noise(.45,.5,260);tone(90,30,.4,'sine',.5)},splash:()=>noise(.5,.3,900),

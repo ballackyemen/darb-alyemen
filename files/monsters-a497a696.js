@@ -4,6 +4,23 @@
 const toward=(st,o)=>Math.sign(st.hero.x-o.x)||-1;
 function pick(st,o,list,t){o.state=list[o.turn++%list.length];o.t=t;o.shots=0;o.dir=toward(st,o)}
 function rest(o,ms){o.state='rest';o.t=ms}
+// ---- shared by the two men: walking up, leaping onto the fighter, and their pictures
+function man(st,o,k){o.pic=st.add.image(0,0,k+'_j').setOrigin(.5,1).setDepth(4);o.parts=[o.pic];o.mark=st.add.image(0,BASE+3,'mark').setOrigin(.5,1).setDepth(6).setVisible(false)}
+function stroll(st,o,dt,rage,lo,hi){ // true while it is busy with walking, leaping or resting
+  const C=Phaser.Math.Clamp,d=st.hero.x-o.x;o.walk=false;o.mark.setVisible(false);
+  if(o.state==='walk'){o.dir=toward(st,o);if(Math.abs(d)>270){o.walk=true;o.x+=o.dir*(rage?120:85)*dt/1000}return o.t>0}
+  if(o.state==='leap'){ // crouches over a mark, flies in an arc and shakes the ground
+    if(o.go!==1&&o.go!==2){o.go=1;o.t=520}
+    if(o.go===1){if(o.t>220)o.tx=C(st.hero.x,lo,hi);o.dir=o.tx>o.x?1:-1;o.mark.setVisible(Math.floor(st.now/70)%2===0).x=o.tx;if(o.t<=0){o.go=2;o.x0=o.x;o.t=780;Snd.play('jump')}}
+    else{const k=C(1-o.t/780,0,1);o.x=o.x0+(o.tx-o.x0)*k;o.feet=BASE+2-4*150*k*(1-k);o.mark.setVisible(Math.floor(st.now/70)%2===0);if(k>=1){o.feet=BASE+2;o.go=0;o.mark.setVisible(false);st.shock(o.x);rest(o,rage?800:1200)}}
+    return true}
+  if(o.state==='rest'){if(o.t<=0){o.state='walk';o.t=rage?500:1000;o.go=0}return true}
+  return false}
+function drawMan(st,o,dt,k,shout){
+  const down=o.state==='down',air=['wait','drop'].includes(o.state)||(o.state==='leap'&&o.go===2),f=o.flee?'_r'+Math.floor(st.now/95)%2:down||(o.state==='leap'&&o.go===1)||(o.state==='rest'&&o.t>0&&o.shake>st.now)?'_c':air?'_j':shout?'_s':o.walk?'_w'+Math.floor(st.now/125)%4:'_w1';
+  const jolt=(down&&!o.flee)||shout?Math.sin(st.now*.09)*(down?3:1.4):0,hop=o.flee?Math.abs(Math.sin(st.now*.0165))*7:0;
+  o.pic.setTexture(k+f).setFlipX(o.dir<0).setPosition(Math.round(o.x+jolt),Math.round(o.feet-hop)).setScale(1,!o.walk&&!air&&!o.flee?1+.008*Math.sin(st.now*.005):1);
+  if(down)o.mark.setVisible(false)}
 window.MONSTERS={
   crab:{hp:40,w:158,h:102,color:0xee6a3c,
     create(st,o){const c=k=>st.add.image(0,0,k).setDepth(4);o.claws=[c('claw').setOrigin(.5,.95).setFlipX(true),c('claw').setOrigin(.5,.95)];o.pic=c('boss0').setOrigin(.5,1);o.parts=[o.pic,...o.claws];o.up=0},
@@ -95,6 +112,81 @@ window.MONSTERS={
       for(const p of[o.aim,o.glow,o.core])p.setPosition(px,feet-12).setSize(p.width,tall).setDisplaySize(p.width,tall);
       if(lit===2){o.glow.setScale(1+.14*Math.sin(st.now*.05),o.glow.scaleY);o.core.setScale(1+.2*Math.sin(st.now*.07),o.core.scaleY)}
       if(down||o.state!=='bombs')o.marks.forEach(m=>m.setVisible(false));
+    }},
+
+  // Ali: two machine guns, one to duck under and one to jump over (the one that glows fires next), and eyes that burn the marked spot
+  ali:{hp:105,w:72,h:150,color:0xb98f92,flees:true,
+    create(st,o){man(st,o,'ali');o.guns=[64,25].map(h=>Object.assign(st.add.image(0,0,'mgun').setOrigin(.32,.5).setDepth(4.2).setVisible(false),{h}));o.g=st.add.graphics().setDepth(4.3);o.out=0},
+    think(st,o,dt,rage,lo,hi){
+      const h=st.hero.x,C=Phaser.Math.Clamp;o.glow=0;o.lit=0;o.next=-1;
+      if(stroll(st,o,dt,rage,lo,hi))return;
+      if(o.state==='walk'){if(o.t<=0){pick(st,o,rage?['laser','guns','leap','guns']:['guns','laser','leap'],850);o.go=0;o.left=0;if(o.state==='guns')o.rows=rage?[0,1,1,0]:Math.random()<.5?[0,1,0]:[0,0,1]}}
+      else if(o.state==='guns'){ // three quick bullets from one gun at a time
+        const row=o.rows[o.go];o.next=row;
+        if(o.t<=0){if(!o.left){o.left=3}const y=BASE-o.guns[row].h;Snd.play('eshoot');o.kick=st.now+60;o.shotAt=st.now+55;st.eshots.push({kind:'shot',vx:o.dir*(rage?370:320),vy:0,pic:st.add.image(o.x+o.dir*104,y,'ebullet').setDepth(5).setFlipX(o.dir<0)});o.t=95;
+          if(!--o.left){if(++o.go>=o.rows.length)rest(o,rage?700:1100);else o.t=rage?560:720}}}
+      else if(o.state==='laser'){
+        o.dir=o.go===1?o.dir:toward(st,o);
+        if(!o.go){o.glow=1;if(o.t>420)o.tx=C(h,ARENA+20,WORLD-140);if(o.t<=0){o.go=1;o.t=330;Snd.play('zap');st.cameras.main.shake(120,.005)}}
+        else{o.lit=1;st.hurtBox(o.tx-27,BASE-66,54,66);if(st.now-(o.puff||0)>45){o.puff=st.now;st.burst(o.tx,BASE-4,0xff7a4a,5)}if(o.t<=0){o.go=0;if(++o.shots>=(rage?4:2))rest(o,rage?700:1100);else o.t=rage?700:850}}}
+    },
+    draw(st,o,dt){
+      drawMan(st,o,dt,'ali',['guns','laser'].includes(o.state)&&!(o.state==='guns'));const busy=o.state==='guns';o.out+=((busy?1:0)-o.out)*Math.min(1,dt/90);
+      o.guns.forEach((p,i)=>{const kick=busy&&o.next===i&&st.now<o.kick?-7:0,hot=busy&&o.next===i&&!o.left&&Math.floor(st.now/70)%2;p.setVisible(o.out>.06).setFlipX(o.dir<0).setOrigin(o.dir<0?.68:.32,.5).setScale(.4+.6*o.out).setPosition(Math.round(o.x+o.dir*(30+kick)),Math.round(o.feet-2-p.h));if(hot)p.setTint(0xff6a5a);else p.clearTint();
+        if(busy&&o.next===i&&st.now<o.shotAt)st.burst(o.x+o.dir*98,p.y-2,0xffe679,1)});
+      const g=o.g.clear(),down=o.state==='down';if(down||!(o.glow||o.lit))return;const ey=o.feet-138,eyes=[o.x+o.dir*2,o.x+o.dir*17],k=.7+.3*Math.sin(st.now*.04);
+      if(o.glow){const lock=o.t<420;if(lock||Math.floor(st.now/60)%2)g.lineStyle(2,0xff4a3a,lock?1:.6).lineBetween(eyes[1],ey,o.tx,BASE);g.fillStyle(0xff4a3a,.35).fillEllipse(o.tx,BASE+1,54,12)}
+      if(o.lit)for(const x of eyes){g.lineStyle(12,0xff2a1a,.75).lineBetween(x,ey,o.tx,BASE);g.lineStyle(4,0xffe0b0,1).lineBetween(x,ey,o.tx,BASE)}
+      for(const x of eyes){g.fillStyle(0xff3a2a,.45*k).fillCircle(x,ey,9);g.fillStyle(0xffd0b0,1).fillCircle(x,ey,3)}
+    }},
+
+  // Mash: calls an army of rats and squirrels that bite
+  mash:{hp:160,w:66,h:150,color:0x5a6a9a,flees:true,
+    create(st,o){man(st,o,'mash')},
+    think(st,o,dt,rage,lo,hi){
+      const beasts=k=>st.enemies.filter(e=>e.kind===k&&e.state!=='ko').length,call=(k,more)=>{st.addEnemy(k,o.x+o.dir*20);const e=st.enemies.at(-1);Object.assign(e,{feet:BASE+2,dir:o.dir,t:0,lo:Math.random()*4},more);st.burst(e.x,BASE-8,0xd8c8b8,6);Snd.play('squeak')};
+      if(stroll(st,o,dt,rage,lo,hi))return;
+      if(o.state==='walk'){if(o.t<=0){pick(st,o,rage?['squirrels','rats','leap','rats']:['squirrels','rats','leap'],700);
+        if(o.state==='rats'){const n=rage?[2,3,2,3]:[2,1,3];o.due=[];let t=0;for(const c of n){for(let i=0;i<c;i++)o.due.push(t+=i?230:rage?760:950)}o.due=o.due.map(v=>v-o.due[0]);o.clock=-700}}}
+      else if(o.state==='rats'){o.clock+=dt;while(o.due.length&&o.clock>=o.due[0]){o.due.shift();call('rat',{speed:rage?255:215})}if(!o.due.length)rest(o,rage?900:1300)}
+      else if(o.state==='squirrels'){if(o.t<=0){const n=Math.min(rage?2:1,3-beasts('squirrel'));if(o.shots<n){o.shots++;call('squirrel',{state:'walk',vy:-300,vx:o.dir*150,feet:BASE-10,t:420});o.t=480}else rest(o,rage?900:1300)}}
+    },
+    draw(st,o,dt){drawMan(st,o,dt,'mash',['rats','squirrels'].includes(o.state))}},
+
+  // the giant mountain baboon: throws boulders, gallops from end to end, and its roar brings wind and falling rocks; when angry it calls two young ones
+  baboon:{hp:86,w:132,h:100,color:0xb0a89e,flees:true,
+    create(st,o){o.pic=st.add.image(0,0,'bab_w0').setOrigin(.41,1).setDepth(4);o.parts=[o.pic];o.falls=[];o.marks=Array.from({length:7},()=>st.add.image(-999,BASE+3,'mark').setOrigin(.5,1).setDepth(6).setVisible(false));o.pose='bab_w0'},
+    think(st,o,dt,rage,lo,hi){
+      const C=Phaser.Math.Clamp,h=st.hero.x,d=h-o.x,rock=(x,y,vx,vy,g)=>st.eshots.push({soft:0xa58b86,g,vx,vy,pic:st.add.image(x,y,'boulder').setDepth(5)});o.pose='bab_w0';
+      // rocks shaken loose by the roar: a mark first, then the rock
+      o.falls=o.falls.filter(f=>{f.t-=dt;if(f.t>0)return true;if(!f.thrown)rock(f.x,st.cameras.main.scrollY-24,0,330,700);return false});
+      o.marks.forEach((m,i)=>m.setVisible(!!o.falls[i]&&Math.floor(st.now/70)%2===0).x=o.falls[i]?.x??-999);
+      if(o.state==='walk'){
+        o.dir=toward(st,o);if(Math.abs(d)>250){o.x+=o.dir*(rage?125:88)*dt/1000;o.pose='bab_w'+Math.floor(st.now/115)%4}
+        if(o.t<=0){if(rage&&!o.angry){o.angry=true;o.turn=0}pick(st,o,rage?['call','dash','throw','roar']:['throw','dash','roar'],600);if(o.state==='dash'){o.t=rage?560:760;o.back=rage?1:0}if(o.state==='call'&&st.enemies.filter(e=>e.kind==='monkey'&&e.state!=='ko'&&e.x>ARENA).length>1)pick(st,o,['throw'],600);o.go=0}}
+      else if(o.state==='throw'){
+        if(!o.go){o.dir=toward(st,o);o.pose='bab_lift';if(o.t<=0){o.go=1;o.t=300;const f=.95,y=o.feet-150,x=o.x+o.dir*36,up=310*f+(BASE-40-y)/f;for(const off of rage?[0,o.dir*150]:[0]){const to=C(h+off,ARENA+24,WORLD-145);rock(x,y,(to-x)/f,-up,620);o.falls.push({x:to,t:f*1000,thrown:true})}Snd.play('jump')}}
+        else{o.pose='bab_throw';if(o.t<=0){if(++o.shots>=(rage?3:2))rest(o,rage?700:1100);else{o.go=0;o.t=rage?430:560}}}}
+      else if(o.state==='dash'){
+        o.pose='bab_r'+Math.floor(st.now/(o.t>0?60:75))%4;
+        if(o.t>0){if(st.now-(o.puff||0)>90){o.puff=st.now;st.burst(o.x-o.dir*50,BASE,0xf2d592,5)}}
+        else{o.x+=o.dir*(rage?475:410)*dt/1000;if(o.x<=lo||o.x>=hi){st.thud();if(o.back-->0){o.dir*=-1;o.t=420}else{o.state='dizzy';o.t=rage?1100:1600}}}}
+      else if(o.state==='dizzy'){o.pose='bab_dizzy';if(st.now-(o.puff||0)>220){o.puff=st.now;st.burst(o.x+o.dir*56,o.feet-62,0xffe679,3)}if(o.t<=0){o.state='walk';o.t=rage?500:900}}
+      else if(o.state==='roar'){
+        if(!o.go){o.dir=toward(st,o);if(o.t<=0){o.go=1;o.t=rage?2600:2200;o.next=0;Snd.play('roar')}}
+        else{ // the wind blows away from it, and the hero can walk against it
+          o.next-=dt;st.push=o.dir*(rage?140:115);if(st.now-(o.puff||0)>300){o.puff=st.now;st.cameras.main.shake(90,.004)}
+          if(o.next<=0&&o.t>500){o.next=rage?460:640;o.falls.push({x:C(h+(o.shots++%2?(Math.random()-.5)*260:st.hero.body.velocity.x*.3),ARENA+24,WORLD-145),t:680})}
+          st.streaks?.forEach((s,i)=>{const x=(st.now*.75*s.sp+i*97)%(W+60);s.setVisible(true).setAlpha(.7).setPosition(st.cameras.main.scrollX+(o.dir>0?x-30:W+30-x),50+i*15)});
+          if(o.t<=0)rest(o,rage?600:1000)}
+        o.pose='bab_roar'+Math.floor(st.now/130)%2}
+      else if(o.state==='call'){o.pose='bab_roar'+Math.floor(st.now/110)%2;if(o.t<=0){Snd.play('roar');for(const k of[-1,1]){st.addEnemy('monkey',C(o.x+k*110,ARENA+60,WORLD-180));const e=st.enemies.at(-1);Object.assign(e,{a:ARENA+36,b:WORLD-160,cool:500+k*350,dir:o.dir});st.burst(e.x,BASE-16,0xc8c4c0,12)}rest(o,700)}}
+      else if(o.state==='rest'&&o.t<=0){o.state='walk';o.t=rage?600:1200}
+    },
+    draw(st,o){
+      const down=o.state==='down',air=o.state==='wait'||o.state==='drop',k=o.flee?'bab_r'+Math.floor(st.now/75)%4:down?'bab_dizzy':air?'bab_r3':o.pose;if(down)o.marks.forEach(m=>m.setVisible(false));
+      const shake=(down&&!o.flee)||(o.state==='dash'&&o.t>0)||(o.state==='roar'&&o.go)?Math.sin(st.now*.09)*2:0,calm=/w0$/.test(k);
+      o.pic.setTexture(k).setOrigin(o.dir>0?.41:.59,1).setFlipX(o.dir<0).setPosition(Math.round(o.x+shake),Math.round(o.feet)).setScale(1,calm?1+.012*Math.sin(st.now*.005):1);
     }},
 };
 })();

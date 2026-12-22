@@ -1,4 +1,4 @@
-// Stages 3-9. Raymah (2) is finished; the others are full length in plain shapes until their art arrives, each with an open space for its monster.
+// Stages 3-9. Raymah (2) and Al-Mahwit (3) are finished; the others are full length in plain shapes until their art arrives, each with an open space for its monster.
 // The test copy opens those from the map. When a stage has its monster: give it one and add its number to the list at the end of this file.
 //
 // A stage is written left to right as pieces of ground g(width, height, things) and gaps gap(width, things).
@@ -7,13 +7,13 @@
 const list=()=>[];
 function make(opts,plan){
   const L={gap:'pit',theme:{sky:'sky',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'},decor:[],...opts};
-  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','drones','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
+  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','drones','monkeys','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
   let x=0,h=0,high=0;
   const things=(o,w)=>{
     const up=h*48,y=384-up;
     for(const[d,what]of o.box||[])L.boxes.push([x+d,what]);
     for(const[d,u,n,arc]of o.coin||[])L.coins.push([x+d,up+u,n,arc]);
-    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds'],['drone','drones']])for(const d of o[k]||[])L[to].push(x+d);
+    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds'],['drone','drones'],['monkey','monkeys']])for(const d of o[k]||[])L[to].push(x+d);
     for(const[k,d]of o.decor||[])L.decor.push([k,x+d]);
     if(o.flag!==undefined)L.checkpoints.push(x+o.flag);
     for(const[d,u,n]of o.plat||[])L.platforms.push([x+d,y-u,n]);
@@ -70,34 +70,35 @@ window.DRAFTS={
     g(9,0,{drone:[5],box:[[3,'coins']],decor:[['ibb_tree1',2.4],['ibb_grass',6.8]]});
     g(28,0,{...end,decor:[['ray_tower1',5.4],['ibb_coffee',10],['ray_banana',13],['ibb_grass',16],['ray_tower2',20],['ibb_corn',23]]});
   }),
-  // المحويت: wind, then fog, then both
-  3:make({},(g,gap)=>{
-    g(18,0,{coin:[[4,40,4]],box:[[8,'coins']],crab:[11]});
+  // المحويت: wind, then fog, then both. New here: wind, fog and young baboons.
+  3:make({monster:'baboon',theme:{sky:'sky',far:'blank',mid:'blank',layers:['mah_l0','mah_l1','mah_l2','mah_l3'],mist:'ray_mist',ground:'mah_ground',fill:'mah_fill',plat:'mah_plat',cliff:'mah_cliff',leaves:true}},(g,gap)=>{
+    g(18,0,{coin:[[4,40,4]],box:[[8,'coins']],monkey:[12],decor:[['mah_tower1',3.2],['mah_cactus',6.6],['ibb_tree2',10.4],['ibb_grass',14]]});
     gap(3,{wind:[[-5,7,-140,2000,2200]],coin:arc});
-    g(14,0,{box:[[8,'heart']],coin:[[4,40,3]],sold:[11]});
-    g(8,1,{crab:[4],coin:[[2,40,4]]});
-    g(10,2,{sold:[5],coin:[[2,40,3]]});
+    g(14,0,{box:[[8,'heart']],coin:[[4,40,3]],sold:[11],decor:[['ibb_coffee',2.6],['mah_tower2',6],['ibb_bush',10]]});
+    g(8,1,{monkey:[4],coin:[[2,40,4]],decor:[['mah_cactus',2],['ibb_grass',5.6]]});
+    g(10,2,{plat:[[4,108,3]],coin:[[4.3,150,3]],drone:[5],decor:[['ibb_tree1',3],['ibb_coffee',7]]});
     gap(4,{wind:[[-6,6,130,2600,1400]],coin:arc});
-    g(12,1,{flag:2,box:[[5,'coins'],[6,'coins']],crab:[9]});
-    g(14,1,{fog:[[0,40]],sold:[7],coin:[[3,40,4]],crab:[11]});
+    g(12,1,{flag:2,box:[[5,'coins'],[6,'coins']],monkey:[9],decor:[['mah_tower1',4.6],['ibb_corn',8.6]]});
+    g(14,1,{fog:[[0,40]],sold:[7],coin:[[3,40,4]],bird:[11],decor:[['ibb_bush',2],['mah_cactus',5],['ibb_tree2',10]]});
     gap(3,{coin:arc});
-    g(9,1,{crab:[5],coin:[[2,40,4]]});
+    g(9,1,{monkey:[5],coin:[[2,40,4]],decor:[['mah_tower2',4],['ibb_grass',7.4]]});
     gap(7,{mover:[[.6,54,3,3.3,0,5200]],coin:[[1,110,6]]});
-    g(13,1,{flag:2,box:[[6,'heart']],sold:[10]});
-    g(13,0,{wind:[[7,27,-130,1800,2200]],crab:[5],coin:[[2,40,4]]});
+    g(13,1,{flag:2,box:[[6,'heart']],sold:[10],decor:[['ibb_coffee',4],['ibb_tree1',8]]});
+    g(13,0,{wind:[[7,27,-130,1800,2200]],monkey:[5],coin:[[2,40,4]],decor:[['mah_cactus',2.4],['mah_tower1',7],['ibb_corn',10.6]]});
     gap(3,{coin:arc});
-    g(9,0,{box:[[4,'coins']],crab:[6]});
+    g(9,0,{box:[[4,'coins']],drone:[6],decor:[['ibb_bush',2],['ibb_grass',6]]});
     gap(3,{coin:arc});
-    g(11,0,{sold:[8],box:[[4,'coffee']]});
-    g(13,2,{flag:1,fog:[[1,34]],wind:[[6,24,120,2400,1600]],bird:[8],coin:[[4,40,4]]});
+    g(11,0,{sold:[8],box:[[4,'coffee']],decor:[['mah_tower2',3.2],['mah_cactus',6.8]]});
+    g(11,4,{rope:1,plat:[[5,108,3]],coin:[[5.3,150,3]],monkey:[7],decor:[['ibb_tree2',3],['ibb_coffee',8.6]]});
+    g(13,2,{flag:1.5,fog:[[1,34]],wind:[[6,24,120,2400,1600]],bird:[8],coin:[[4,40,4]],decor:[['ibb_corn',3.6],['mah_tower1',7.4],['ibb_bush',11]]});
     gap(4,{coin:arc});
-    g(11,1,{sold:[8],box:[[4,'heart']]});
+    g(11,1,{sold:[8],box:[[4,'heart']],decor:[['mah_cactus',2.2],['ibb_tree1',6]]});
     gap(3,{coin:arc});
-    g(12,0,{crab:[4],sold:[9],coin:[[4,40,4]]});
-    g(28,0,end);
+    g(12,0,{monkey:[4,9],coin:[[4,40,4]],decor:[['mah_tower2',3],['ibb_grass',6.4],['ibb_coffee',9]]});
+    g(28,0,{...end,decor:[['ibb_tree2',5.4],['mah_cactus',10],['mah_tower1',13.5],['ibb_grass',16.5],['ibb_corn',19],['mah_tower2',22.5]]});
   }),
   // الحديدة: boats, fish and piers
-  4:make({gap:'water'},(g,gap)=>{
+  4:make({gap:'water',monster:'ali',theme:{sky:'sky',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'cliff'}},(g,gap)=>{
     g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[7,12]});
     gap(14,{boat:125,fish:[[7,150,2800]],coin:[[2,110,10]]});
     g(13,0,{flag:2,box:[[5,'coins']],sold:[10],coin:[[6,40,3]]});
@@ -160,7 +161,7 @@ window.DRAFTS={
     g(28,0,end);
   }),
   // صنعاء: rooftops, springs and platforms that come and go
-  7:make({theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'}},(g,gap)=>{
+  7:make({monster:'mash',theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'cliff'}},(g,gap)=>{
     g(15,0,{coin:[[4,40,4]],box:[[8,'coins']],spring:1});
     gap(1,{coin:[[-.6,200,1],[-.6,250,1]]});
     g(10,4,{sold:[7],coin:[[2,40,3]]});
@@ -220,6 +221,7 @@ window.DRAFTS={
     g(28,0,end);
   }),
 };
+for(const n of[4,7])delete DRAFTS[n].finish; // their monsters are ready, their scenery is not: only the test copy opens them
 // finished stages: open to everyone, in order
-for(const n of[2]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
+for(const n of[2,3]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
 })();
