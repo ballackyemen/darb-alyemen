@@ -1,0 +1,222 @@
+// Stages 3-9, full length, in plain shapes until the art arrives. Each ends in an open space for its monster.
+// The test copy opens them from the map. When a stage has its monster: STAGES.push(DRAFTS[n]) with monster set and finish removed.
+//
+// A stage is written left to right as pieces of ground g(width, height, things) and gaps gap(width, things).
+// Inside "things" every x is in tiles from the start of the piece, and every "up" is px above its ground.
+(()=>{
+const list=()=>[];
+function make(opts,plan){
+  const L={gap:'pit',theme:{sky:'sky',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'},decor:[],...opts};
+  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
+  let x=0,h=0,high=0;
+  const things=(o,w)=>{
+    const up=h*48,y=384-up;
+    for(const[d,what]of o.box||[])L.boxes.push([x+d,what]);
+    for(const[d,u,n,arc]of o.coin||[])L.coins.push([x+d,up+u,n,arc]);
+    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds']])for(const d of o[k]||[])L[to].push(x+d);
+    if(o.flag!==undefined)L.checkpoints.push(x+o.flag);
+    for(const[d,u,n]of o.plat||[])L.platforms.push([x+d,y-u,n]);
+    for(const[d,u,n,...m]of o.mover||[])L.movers.push([x+d,y-u,n,...m]);
+    for(const[d,u,n]of o.crumble||[])L.crumbles.push([x+d,y-u,n]);
+    for(const[d,t,b]of o.ropes||[])L.ropes.push([x+d,y-t,y-b]);
+    for(const[a,b,...r]of o.wind||[])L.wind.push([x+a,x+b,...r]);
+    for(const[a,b]of o.fog||[])L.fog.push([x+a,x+b]);
+    for(const[a,b,ms]of o.rocks||[])L.rocks.push([x+a,x+b,ms]);
+    for(const[d,lever,u]of o.gate||[])L.gates.push([x+d,x+lever,u]);
+    for(const[d,ms]of o.cannon||[])L.cannons.push([x+d,34,-1,ms]);
+    for(const[d,u,ms]of o.fish||[])L.fish.push([x+d,u,ms]);
+    for(const[d,ph]of o.blink||[])L.blinkers.push([x+d,y,2,2200,1300,ph]);
+    if(o.spring)L.springs.push([x+w-1.6,y-24,1.6,930]);         // throws the hero up to 4 tiles, over the next gap
+    if(o.boat)L.boats.push([x+.3,366,3,w-3.6,o.boat]);          // crosses the whole gap
+    if(o.bridge)L.bridges.push([x,y,w]);
+  };
+  plan((w,nh,o={})=>{
+    if(o.rope)L.ropes.push([x-.5,384-nh*48,384-h*48-34]);       // hangs on the cliff at the start of this piece
+    h=nh;high=Math.max(high,h);L.ground.push([x,x+w,h]);things(o,w);x+=w;
+  },(w,o={})=>{things(o,w);x+=w});
+  L.tiles=x;L.finish=x-5;if(high>3)L.rise=high*48+70;
+  for(const k of['movers','crumbles','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])if(!L[k].length)delete L[k];
+  return L;
+}
+const arc=[[-.4,90,5,'arc']];
+const steps=[[.8,0,2],[3.4,24,1.8],[5.9,0,1.6]];                 // three falling platforms over an 8 tile gap
+const end={flag:3,box:[[7,'coffee'],[8,'heart']]};               // the last 18 tiles stay empty for the monster
+window.DRAFTS={
+  // ريمة: climbing, higher and higher
+  2:make({},(g,gap)=>{
+    g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[12]});
+    g(11,4,{rope:1,box:[[4,'coins']],coin:[[2,40,3],[7,40,3]],sold:[8]});
+    gap(3,{coin:arc});
+    g(12,4,{plat:[[4,108,3]],coin:[[4.3,140,3]],crab:[7]});
+    g(10,8,{rope:1,flag:2,sold:[7],coin:[[4,40,3]]});
+    g(9,5,{crab:[5],coin:[[3,40,4]]});
+    gap(2);
+    g(12,9,{rope:1,box:[[3,'heart'],[4,'coins']],sold:[9]});
+    gap(3,{coin:arc});
+    g(9,9,{bird:[5],coin:[[3,40,4]]});
+    gap(8,{crumble:steps,coin:[[1,70,7]]});
+    g(9,9,{flag:1.5,sold:[6]});
+    g(9,5,{crab:[4,7],coin:[[2,40,4]]});
+    g(9,1,{box:[[3,'coffee']],sold:[6]});
+    g(14,1,{plat:[[4,216,4]],ropes:[[6,216,34]],coin:[[4.3,250,4]],crab:[10]});
+    g(11,6,{rope:1,bird:[5],sold:[8],box:[[3,'coins']]});
+    gap(2);
+    g(11,11,{rope:1,flag:2,box:[[5,'heart']],coin:[[6.5,40,3]]});
+    gap(3,{coin:arc});
+    g(9,11,{sold:[6],bird:[4]});
+    g(7,7,{crab:[4],coin:[[2,40,4]]});
+    g(7,3,{crab:[4],coin:[[2,40,4]]});
+    g(9,0,{sold:[6]});
+    g(28,0,end);
+  }),
+  // المحويت: wind, then fog, then both
+  3:make({},(g,gap)=>{
+    g(18,0,{coin:[[4,40,4]],box:[[8,'coins']],crab:[11]});
+    gap(3,{wind:[[-5,7,-140,2000,2200]],coin:arc});
+    g(14,0,{box:[[8,'heart']],coin:[[4,40,3]],sold:[11]});
+    g(8,1,{crab:[4],coin:[[2,40,4]]});
+    g(10,2,{sold:[5],coin:[[2,40,3]]});
+    gap(4,{wind:[[-6,6,130,2600,1400]],coin:arc});
+    g(12,1,{flag:2,box:[[5,'coins'],[6,'coins']],crab:[9]});
+    g(14,1,{fog:[[0,40]],sold:[7],coin:[[3,40,4]],crab:[11]});
+    gap(3,{coin:arc});
+    g(9,1,{crab:[5],coin:[[2,40,4]]});
+    gap(7,{mover:[[.6,54,3,3.3,0,5200]],coin:[[1,110,6]]});
+    g(13,1,{flag:2,box:[[6,'heart']],sold:[10]});
+    g(13,0,{wind:[[7,27,-130,1800,2200]],crab:[5],coin:[[2,40,4]]});
+    gap(3,{coin:arc});
+    g(9,0,{box:[[4,'coins']],crab:[6]});
+    gap(3,{coin:arc});
+    g(11,0,{sold:[8],box:[[4,'coffee']]});
+    g(13,2,{flag:1,fog:[[1,34]],wind:[[6,24,120,2400,1600]],bird:[8],coin:[[4,40,4]]});
+    gap(4,{coin:arc});
+    g(11,1,{sold:[8],box:[[4,'heart']]});
+    gap(3,{coin:arc});
+    g(12,0,{crab:[4],sold:[9],coin:[[4,40,4]]});
+    g(28,0,end);
+  }),
+  // الحديدة: boats, fish and piers
+  4:make({gap:'water'},(g,gap)=>{
+    g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[7,12]});
+    gap(14,{boat:125,fish:[[7,150,2800]],coin:[[2,110,10]]});
+    g(13,0,{flag:2,box:[[5,'coins']],sold:[10],coin:[[6,40,3]]});
+    gap(3,{coin:arc});
+    g(9,1,{crab:[4,6]});
+    gap(7,{mover:[[.6,54,3,3.3,0,5200]],fish:[[3.5,140,3000]],coin:[[1,110,6]]});
+    g(13,1,{flag:1.5,plat:[[5,108,3]],coin:[[5.3,140,3]],box:[[3,'heart']],sold:[10]});
+    g(8,0,{crab:[4]});
+    gap(16,{boat:135,fish:[[5.5,150,2600],[10.5,150,3100]],coin:[[2,110,12]]});
+    g(14,0,{flag:2,box:[[5,'coins'],[6,'heart']],crab:[9],sold:[12]});
+    gap(8,{crumble:steps,coin:[[1,70,7]]});
+    g(11,0,{box:[[4,'coffee']],bird:[5],sold:[8]});
+    gap(18,{boat:145,fish:[[5,150,2600],[9.5,150,3000],[14,150,2700]],coin:[[2,110,14]]});
+    g(12,0,{flag:2,box:[[5,'heart']],sold:[9]});
+    gap(3,{coin:arc});
+    g(9,2,{crab:[4,6],coin:[[2,40,4]]});
+    gap(3,{coin:arc,fish:[[1.5,150,2800]]});
+    g(9,0,{sold:[6]});
+    g(28,0,end);
+  }),
+  // عمران: falling rocks and castle gates
+  5:make({theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'}},(g,gap)=>{
+    g(18,0,{coin:[[4,40,3],[9,40,8]],box:[[6,'coins']],rocks:[[9,17,1700]]});
+    g(9,1,{sold:[6],coin:[[2,40,3]]});
+    g(20,0,{plat:[[3,108,3]],coin:[[3.3,150,2]],gate:[[12,4.5,108]],sold:[8],flag:14,box:[[17,'coins']]});
+    g(14,1,{rocks:[[1,13,1400]],coin:[[2,40,10]],crab:[9]});
+    gap(3,{coin:arc});
+    g(11,2,{sold:[8],box:[[4,'heart']]});
+    g(23,0,{plat:[[3,108,3],[7,214,3]],coin:[[3.3,140,3],[7.2,246,1]],crab:[6,12],gate:[[17,8.5,214]],box:[[13,'coins'],[20,'coins']]});
+    g(12,1,{flag:2,rocks:[[4,12,1300]],sold:[9]});
+    gap(3,{coin:arc});
+    g(12,1,{rocks:[[0,11,1200]],crab:[6],coin:[[2,40,8]]});
+    g(12,0,{box:[[4,'heart']],sold:[8]});
+    gap(3,{coin:arc});
+    g(18,0,{rocks:[[3,12,1100]],gate:[[13,8,40]],crab:[5],coin:[[2,40,4]]});
+    g(14,2,{flag:2,box:[[5,'coffee']],sold:[8,12]});
+    g(9,1,{crab:[4,6],coin:[[2,40,4]]});
+    g(11,0,{rocks:[[1,10,1100]],sold:[7]});
+    g(28,0,end);
+  }),
+  // حجة: rope bridges and cannons
+  6:make({},(g,gap)=>{
+    g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[11]});
+    gap(10,{bridge:1,coin:[[1,60,9]]});
+    g(14,0,{flag:1.5,cannon:[[10,2600]],box:[[4,'coins']]});
+    g(12,1,{sold:[7],coin:[[2,40,4]]});
+    gap(12,{bridge:1,bird:[7],coin:[[1,60,11]]});
+    g(11,1,{flag:2,crab:[7],box:[[4,'heart']]});
+    g(9,3,{cannon:[[7,2300]],coin:[[2,40,3]]});
+    gap(10,{bridge:1,coin:[[1,60,9]]});
+    g(13,3,{cannon:[[5,2200]],box:[[7,'coins']],sold:[10]});
+    g(9,1,{crab:[4,6],coin:[[2,40,4]]});
+    gap(3,{coin:arc});
+    g(12,1,{flag:2,box:[[4,'heart'],[5,'coffee']],sold:[9]});
+    gap(14,{bridge:1,bird:[8],coin:[[1,60,13]]});
+    g(9,1,{cannon:[[6,2200]]});
+    g(11,0,{crab:[4,7],box:[[5,'coins']]});
+    gap(5,{bridge:1}); g(6,0,{flag:1,coin:[[2,40,3]]}); gap(5,{bridge:1}); g(6,0,{coin:[[1,40,3]]}); gap(8,{bridge:1,coin:[[1,60,7]]});
+    g(16,0,{flag:1.5,cannon:[[6,2400]],box:[[8,'coins']],sold:[12]});
+    g(28,0,end);
+  }),
+  // صنعاء: rooftops, springs and platforms that come and go
+  7:make({theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'}},(g,gap)=>{
+    g(15,0,{coin:[[4,40,4]],box:[[8,'coins']],spring:1});
+    gap(1,{coin:[[-.6,200,1],[-.6,250,1]]});
+    g(10,4,{sold:[7],coin:[[2,40,3]]});
+    gap(7,{blink:[[1,0],[4,-1100]],coin:[[1,60,6]]});
+    g(9,4,{flag:1.5,box:[[4,'coins']],sold:[7]});
+    g(9,2,{crab:[4],spring:1});
+    gap(1,{coin:[[-.6,200,1],[-.6,250,1]]});
+    g(10,6,{sold:[7],coin:[[2,40,4]]});
+    gap(3,{coin:arc});
+    g(9,6,{bird:[5],box:[[4,'heart']]});
+    gap(7,{blink:[[1,0],[4,-1100]],coin:[[1,60,6]]});
+    g(9,6,{flag:1.5,sold:[6]});
+    g(9,2,{crab:[4,6],coin:[[2,40,4]]});
+    g(12,0,{sold:[6],box:[[3,'coffee'],[4,'coins']],spring:1});
+    gap(1,{coin:[[-.6,200,1],[-.6,250,1]]});
+    g(9,4,{crab:[5],coin:[[2,40,4]]});
+    gap(10,{blink:[[1,0],[4,-1100],[7,-2200]],coin:[[1,60,9]]});
+    g(10,4,{flag:1.5,box:[[4,'heart']],sold:[7]});
+    gap(8,{crumble:steps,coin:[[1,70,7]]});
+    g(9,4,{bird:[4],spring:1});
+    gap(1,{coin:[[-.6,200,1],[-.6,250,1]]});
+    g(10,8,{sold:[7],box:[[3,'coins']]});
+    gap(3,{coin:arc});
+    g(8,7,{flag:1.5,bird:[4]});
+    g(8,4,{crab:[4],coin:[[2,40,4]]});
+    g(9,1,{sold:[6]});
+    g(28,0,end);
+  }),
+  // صعدة: everything together
+  8:make({gap:'water'},(g,gap)=>{
+    g(14,0,{coin:[[4,40,3]],box:[[7,'heart'],[8,'coins']],sold:[11]});
+    gap(10,{bridge:1,coin:[[1,60,9]]});
+    g(15,0,{cannon:[[7,2400]],sold:[12]});
+    g(14,1,{flag:2,rocks:[[4,13,1300]],crab:[9],coin:[[3,40,8]]});
+    g(21,0,{plat:[[3,108,3]],coin:[[3.3,150,2]],gate:[[12,4.5,108]],sold:[8],box:[[15,'coins']],spring:1});
+    gap(1);
+    g(10,4,{flag:1.5,sold:[7]});
+    gap(7,{blink:[[1,0],[4,-1100]],coin:[[1,60,6]]});
+    g(9,4,{box:[[3,'heart']],crab:[6]});
+    g(12,8,{rope:1,sold:[6],wind:[[7,20,-130,1800,2200]]});
+    gap(3,{coin:arc});
+    g(11,8,{flag:4,box:[[6,'coins']],bird:[8]});
+    g(8,4,{crab:[4],coin:[[2,40,4]]});
+    g(10,0,{box:[[3,'coffee']],sold:[6]});
+    gap(16,{boat:140,fish:[[5.5,150,2600],[10.5,150,3000]],coin:[[2,110,12]]});
+    g(14,0,{flag:2,fog:[[2,36]],box:[[5,'heart']],crab:[8],sold:[12]});
+    gap(3,{coin:arc});
+    g(10,1,{sold:[7],coin:[[2,40,3]]});
+    gap(8,{crumble:steps,coin:[[1,70,7]]});
+    g(13,1,{flag:2,box:[[5,'heart']],cannon:[[10,2300]]});
+    gap(12,{bridge:1,bird:[7],coin:[[1,60,11]]});
+    g(9,1,{crab:[5]});
+    g(11,5,{rope:1,flag:2,sold:[8],coin:[[3,40,3]]});
+    gap(4,{wind:[[-6,6,130,2600,1400]],coin:arc});
+    g(9,3,{crab:[5]});
+    g(11,0,{rocks:[[1,10,1200]],sold:[7]});
+    g(28,0,end);
+  }),
+};
+})();

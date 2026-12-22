@@ -1,0 +1,54 @@
+'use strict';
+// Turns one full city picture into a living scene: layers that slide at different speeds with the fighter, drifting clouds and their shadows,
+// distant birds, falling leaves, and plants that sway in the wind and rustle when he runs through them.
+const DEPTH={
+  speed:[.05,.12,.23,.38],   // how fast each layer follows the fighter, far to near (1 = as fast as the ground)
+  lift:[2,5,9,14],           // how far each layer dips when he jumps, in pixels
+  tone:['#ffffff','#fcfaf4','#f3f3ea','#e6e9e2'], // nearer layers are a little deeper in colour, so he stands out
+  make(s){
+    const cuts=(OWN.cuts||{})[artCity]||(OWN.cuts||{})[0];if(!cuts||!own('sky'))return null;
+    const src=img(s,'sky'),w=src.width,h=src.height,all=[null,...cuts],n=all.length,at=i=>n===1?0:Math.round(i*3/(n-1)),d={w,x:0,dip:0,layers:[]};
+    all.forEach((cut,i)=>{
+      const key=`depth${artCity}_${i}`,z=at(i);
+      if(!s.textures.exists(key)){
+        const t=s.textures.createCanvas(key,w,h),c=t.getContext(),q=cut?w/cut.length:0;
+        const shape=up=>{c.beginPath();c.moveTo(0,h);cut.forEach((y,j)=>{c.lineTo(j*q,y-up);c.lineTo((j+1)*q,y-up)});c.lineTo(w,h);c.closePath()};
+        if(cut){for(const[up,a]of[[7,.1],[4,.16],[2,.25]]){c.fillStyle=`rgba(18,24,20,${a})`;shape(up);c.fill()}c.save();shape(0);c.clip()} // soft shadow on the layer behind
+        c.drawImage(src,0,0);c.globalCompositeOperation='multiply';c.fillStyle=DEPTH.tone[z];c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';if(cut)c.restore();
+        t.refresh();
+      }
+      // every second copy is mirrored, so the picture carries on without a visible join
+      d.layers.push({f:DEPTH.speed[z],lift:DEPTH.lift[z],im:[0,1,2].map(()=>s.add.image(0,-16,key).setOrigin(0).setScrollFactor(0).setDepth(-10+i*.5))});
+    });
+    s.skyPic.setVisible(false);
+    if(!s.textures.exists('softshade')){const t=s.textures.createCanvas('softshade',256,96),c=t.getContext();for(const[x,y,r]of[[80,50,44],[128,44,42],[178,52,42]]){const g=c.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,'rgba(10,24,30,.3)');g.addColorStop(1,'rgba(10,24,30,0)');c.fillStyle=g;c.fillRect(0,0,256,96)}t.refresh()}
+    const im=(k,z)=>s.add.image(0,0,k).setScrollFactor(0).setDepth(z);
+    d.clouds=[[60,34,'cloud1',.95],[470,22,'cloud2',.9],[820,46,'cloud2',.9]].map(([x,y,k,a])=>({x,y,f:.08,v:9,p:im(k,-9.8).setAlpha(a)}));
+    d.shades=[[100,190,2.2],[620,270,2.8]].map(([x,y,k])=>({x,y,f:.2,v:16,p:im('softshade',-7.5).setScale(k,k*.6)}));
+    d.flock=[[0,0],[-16,7],[-15,-8],[-31,13],[-30,-14]].map(([x,y],i)=>({x,y,i,g:s.add.graphics().setScrollFactor(0).setDepth(-9.7)}));d.fly=-120;
+    d.leaves=L.theme.leaves&&scene===s?Array.from({length:12},(_,i)=>({x:Math.random()*W,y:Math.random()*BASE,v:.6+Math.random()*.8,o:i*2,p:s.add.rectangle(0,0,6,4,[0x8fcf48,0xd9c24a,0x5aa836][i%3]).setScrollFactor(0).setDepth(1.5)})):[];
+    return d;
+  },
+  move(s,d,x,dt){
+    const t=s.time.now*.001,play=scene===s&&s.hero?.body,wrap=(v,a,b)=>a+(((v-a)%(b-a))+(b-a))%(b-a);
+    const up=play?Math.max(0,Math.min(1,(s.top(s.hero.x)>H?0:s.top(s.hero.x)-s.hero.body.bottom)/170)):0;d.dip+=(up-d.dip)*Math.min(1,dt/160);
+    for(const l of d.layers){const o=x*l.f,first=Math.floor(o/d.w),y=-16+Math.round(d.dip*l.lift);l.im.forEach((p,i)=>p.setPosition(Math.round((first+i)*d.w-o),y).setFlipX(!!((first+i)&1)))}
+    for(const c of d.clouds)c.p.setPosition(Math.round(wrap(c.x+c.v*t-x*c.f,-90,W+90)),c.y);
+    for(const c of d.shades)c.p.setPosition(Math.round(wrap(c.x+c.v*t-x*c.f,-330,W+330)),c.y);
+    d.fly+=dt*.034;if(d.fly>W+500)d.fly=-160-Math.random()*300;
+    for(const b of d.flock){const bx=Math.round(d.fly+b.x),by=Math.round(64+b.y+Math.sin(t+b.i)*4),k=Math.sin(t*7+b.i*1.3)>0?-3:2;b.g.clear().fillStyle(0x3a2c38,.85).fillRect(bx-1,by,3,2).fillRect(bx-5,by+k/2,4,2).fillRect(bx+2,by+k/2,4,2).fillRect(bx-7,by+k,3,2).fillRect(bx+5,by+k,3,2)}
+    const dx=x-(d.last??x);d.last=x;
+    for(const l of d.leaves){l.x-=(26*l.v+18*Math.sin(t+l.o))*dt/1000+dx*.8;l.y+=(20*l.v+14*Math.sin(t*1.7+l.o))*dt/1000;if(l.y>BASE)l.y=-10;l.x=wrap(l.x,-20,W+20);l.p.setPosition(Math.round(l.x),Math.round(l.y)).setAngle(Math.round(Math.sin(t*2+l.o)*3)*30)}
+  },
+  plant(s,k,pic){if(!/palm|aloe|grass|tree|bush|coffee|corn/.test(k))return;const tall=pic.height>95;(s.plants??=[]).push({pic,tall,leafy:!/grass|aloe/.test(k),a:0,v:0,wait:0})},
+  sway(s,dt){
+    const b=s.hero.body,k=Math.min(dt,34)/1000;
+    for(const p of s.plants||[]){
+      const x=p.pic.x;if(Math.abs(x-s.cameras.main.scrollX-W/2)>W/2+90)continue;
+      const near=Math.abs(b.center.x-x)<(p.tall?20:30)&&Math.abs(b.bottom-p.pic.y)<70,go=Math.abs(b.velocity.x)>90;p.wait-=dt;
+      if(near&&go){p.v+=Math.sign(b.velocity.x)*(p.tall?26:150)*k*5;if(p.leafy&&p.wait<=0){p.wait=700;s.burst(x,p.pic.y-p.pic.height*(p.tall?.6:.5),0x8fcf48,p.tall?4:6)}}
+      p.v+=(-p.a*70-p.v*4.5)*k;p.a=Math.max(-16,Math.min(16,p.a+p.v*k));
+      p.pic.setAngle(p.a+Math.sin(s.now*.0017+x*.013)*(p.tall?.7:2)); // a light breeze, passing from one plant to the next
+    }
+  }
+};
