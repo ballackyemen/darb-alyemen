@@ -2,13 +2,14 @@
 // After the monster falls: the freed family runs out from behind the rock, jumps for joy and throws flowers while the flag of Yemen goes up.
 const PARTY={
   ms:7500,          // how long it lasts before the results show
+  turnAt:3300,      // when they turn to watch the flag
   skipAfter:1500,   // from then on a tap or a key goes straight to the results
-  // who, place in the arena, when they set off, how high and how fast they jump; every one has a second, happier pose except the brother
+  // who, place in the arena, when they set off, how high and how fast they jump. Picture 0 faces the fighter, picture 1 faces the flag
   who:[['fam_little',268,350,46,430],['fam_father',352,0,12,520],['fam_sister',438,180,52,500],['fam_brother',522,520,24,460]],
   pole:572,tall:252,
   start(st,done){
     const p=st.party={t:0,next:900,flowers:[],petals:[],who:[],top:false};Snd.play('win');Snd.music(true);say(X.family,X.familyThanks,2700);
-    PARTY.who.forEach(([k,x,wait,h,ms],i)=>p.who.push({k,to:ARENA+x,wait,h,ms,x:WORLD-70,at:i*130,pic:st.add.image(WORLD-70,BASE+3,k==='fam_brother'?k:k+0).setOrigin(.5,1).setDepth(.9).setVisible(false)}));
+    PARTY.who.forEach(([k,x,wait,h,ms],i)=>p.who.push({k,to:ARENA+x,wait,h,ms,x:WORLD-70,at:i*130,pic:st.add.image(WORLD-70,BASE+3,k+0).setOrigin(.5,1).setDepth(.9).setVisible(false)}));
     const x=ARENA+PARTY.pole;p.pole=[st.add.rectangle(x,BASE+2,8,0,0x2a1620),st.add.rectangle(x,BASE+2,4,0,0xe0c48a),st.add.circle(x,BASE,6,0xffd24a).setStrokeStyle(2,0x2a1620)];
     p.pole.forEach((q,i)=>{q.setDepth(2);if(i<2)q.setOrigin(.5,1)});p.flag=st.add.image(x+4,0,'yemen0').setOrigin(0,0).setDepth(2.1).setVisible(false);
     const skip=e=>{if(!e.repeat&&p.t>PARTY.skipAfter)end()},end=p.end=()=>{if(p.done)return;p.done=true;removeEventListener('keydown',skip);removeEventListener('pointerdown',skip);if(scene===st)done()};
@@ -25,8 +26,8 @@ const PARTY={
     for(const f of p.who){
       const t=p.t-f.wait;if(t<0)continue;f.pic.setVisible(true);const far=f.x-f.to;
       if(far>0){f.x=Math.max(f.to,f.x-250*s);if(f.x<WORLD-150)f.pic.setDepth(f.k==='fam_little'||f.k==='fam_sister'?3.2:3)}
-      const run=far>0,ms=run?300:f.ms,c=((p.t+f.at)%ms)/ms,up=Math.sin(Math.PI*c),y=(run?14:f.h)*up,happy=f.k==='fam_father'?!run&&c<.5:up>.35;
-      if(f.k!=='fam_brother')f.pic.setTexture(f.k+(happy?1:0));
+      const run=far>0,ms=run?300:f.ms,c=((p.t+f.at)%ms)/ms,up=Math.sin(Math.PI*c),y=(run?14:f.h)*up;
+      if(p.t>PARTY.turnAt+f.at*2&&up<.2)f.pic.setTexture(f.k+1);
       f.pic.setPosition(Math.round(f.x),Math.round(BASE+3-y));
       if(!run&&c<(f.c??1)&&f.h>20)st.burst(f.x,BASE,0xf2d592,3);f.c=c;
     }
