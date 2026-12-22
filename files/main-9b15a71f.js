@@ -84,16 +84,6 @@ function titleScreen(){
 }
 // an iPhone hides the browser's bars only for a game opened from its home screen
 function homeTip(){screen(`<h2>${X.homeTitle}</h2><ol class="form steps">${X.homeSteps.map((t,i)=>`<li><i>${ar(i+1)}</i><span>${t}</span></li>`).join('')}</ol><p class="hint">${X.homeNote}</p><button class="go" id="back">${X.back}</button>`,'sign');on('#back',titleScreen).focus({preventScroll:true})}
-// the nine cities on one winding road, right to left and back
-function mapScreen(){
-  $('#hud').hidden=true;const now=Math.min(Save.d.done,8);
-  const node=i=>{
-    const built=i<STAGES.length,trial=!built&&window.TEST,open=built?i<=Save.d.done:trial,done=built&&i<Save.d.done,state=trial?X.practice:!built?X.comingSoon:done?X.done:open?X.play:X.locked;
-    return`<div class="stop ${i<4?'left':i===4?'down':i<8?'right':''} ${done?'done':open?'open':''}" style="grid-column:${i<5?i+1:10-i};grid-row:${i<5?1:2}"><button id="city${i}" ${open?'':'disabled'}><b>${ar(i+1)}</b></button><span>${X.cities[i]||`${X.stage} ${ar(i+1)}`}</span><small>${state}</small></div>`};
-  screen(`<div class="head"><h2>${X.map}</h2>${wallet()}</div><div class="map">${Array.from({length:9},(_,i)=>node(i)).join('')}</div><button class="go shop" id="shop">${X.shop}</button>${online()?`<button class="go alt" id="ranks">${P.board}</button>`:''}<button class="go alt" id="back">${X.back}</button>`,'mapping');if(online())on('#ranks',()=>boardScreen(mapScreen));
-  for(let i=0;i<9;i++)if(!$('#city'+i).disabled)on('#city'+i,()=>newRun(i));
-  on('#shop',()=>shopScreen(mapScreen));on('#back',titleScreen);let f=now;while(f>0&&$('#city'+f).disabled)f--;$('#city'+f).focus({preventScroll:true});
-}
 // leave a stage and show a screen over the moving title picture
 let homeScreen=null;
 function goHome(fn){Save.write();Snd.music(false);$('#boss').hidden=true;$('#fade').classList.remove('on');homeScreen=fn;scene=null;game.scene.stop('stage');game.scene.start('title')}

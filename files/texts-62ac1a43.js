@@ -25,7 +25,7 @@ window.TEXT={
   rotate:'أدر هاتفك بالعرض', rotateNote:'لتجربة أفضل، العب وهاتفك بالعرض حتى ترى اللعبة كاملة.', rotateGo:'التشغيل بالعرض', rotateStay:'المتابعة هكذا', rotateLock:'لم تدُر الشاشة؟ أوقف قفل التدوير في هاتفك.',
 
   // الخريطة - map
-  map:'خريطة اليمن', comingSoon:'قريبًا', locked:'مغلقة', done:'تمت', play:'العب', practice:'تجربة', practiceDone:'أحسنت! انتهت التجربة', gateOpen:'فُتحت البوابة!', toMap:'الخريطة',
+  map:'خريطة اليمن', redSea:'البحر الأحمر', comingSoon:'قريبًا', locked:'مغلقة', done:'تمت', play:'العب', practice:'تجربة', practiceDone:'أحسنت! انتهت التجربة', gateOpen:'فُتحت البوابة!', toMap:'الخريطة',
 
   // المتجر - shop
   shop:'المتجر', wallet:'رصيدك', back:'رجوع', full:'مكتمل', chosen:'مختار', choose:'اختيار', powers:'الدعم', upgrades:'التطوير', unlockAfter:'يفتح بعد المرحلة',
