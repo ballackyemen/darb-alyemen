@@ -7,7 +7,7 @@ window.UPGRADES={ // price of each level
   damage:{prices:[300]},               // stronger bullets
   support:{prices:[130,260]},          // every support power is stronger or lasts longer
 };
-window.POWERS={ // cost = points needed (crab or bird 1, fighter 2); after = stages to finish first
+window.POWERS={ // cost = points needed (crab or bird 1, fighter or drone 2); after = stages to finish first
   coffee:{cost:8,after:0,icon:'coffee'},
   shield:{cost:8,after:2,icon:'icon_shield'},
   friend:{cost:10,after:4,icon:'icon_friend'},

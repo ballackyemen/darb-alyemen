@@ -5,12 +5,14 @@ const DEPTH={
   speed:[.05,.12,.23,.38],   // how fast each layer follows the fighter, far to near (1 = as fast as the ground)
   lift:[2,5,9,14],           // how far each layer dips when he jumps, in pixels
   tone:['#ffffff','#fcfaf4','#f3f3ea','#e6e9e2'], // nearer layers are a little deeper in colour, so he stands out
-  make(s){
-    const cuts=(OWN.cuts||{})[artCity]||(OWN.cuts||{})[0];if(!cuts||!own('sky'))return null;
-    const src=img(s,'sky'),w=src.width,h=src.height,all=[null,...cuts],n=all.length,at=i=>n===1?0:Math.round(i*3/(n-1)),d={w,x:0,dip:0,layers:[]};
+  climb:[0,.05,.11,.19],     // how far each drawn layer sinks away as he climbs above it
+  make(s,th){
+    const cuts=(OWN.cuts||{})[artCity]||(OWN.cuts||{})[0],drawn=th.layers&&!['sky','far','mid'].some(own)&&th.layers; // drawn = a city whose layers are separate pictures already, at half size
+    if(!drawn&&(!cuts||!own('sky')))return null;
+    const src=img(s,drawn?drawn[0]:'sky'),size=drawn?2:1,w=src.width*size,h=src.height,all=drawn||[null,...cuts],n=all.length,at=i=>n===1?0:Math.round(i*3/(n-1)),d={w,x:0,dip:0,layers:[],mists:[]};
     all.forEach((cut,i)=>{
-      const key=`depth${artCity}_${i}`,z=at(i);
-      if(!s.textures.exists(key)){
+      const key=drawn?cut:`depth${artCity}_${i}`,z=at(i);
+      if(!drawn&&!s.textures.exists(key)){
         const t=s.textures.createCanvas(key,w,h),c=t.getContext(),q=cut?w/cut.length:0;
         const shape=up=>{c.beginPath();c.moveTo(0,h);cut.forEach((y,j)=>{c.lineTo(j*q,y-up);c.lineTo((j+1)*q,y-up)});c.lineTo(w,h);c.closePath()};
         if(cut){for(const[up,a]of[[7,.1],[4,.16],[2,.25]]){c.fillStyle=`rgba(18,24,20,${a})`;shape(up);c.fill()}c.save();shape(0);c.clip()} // soft shadow on the layer behind
@@ -18,21 +20,23 @@ const DEPTH={
         t.refresh();
       }
       // every second copy is mirrored, so the picture carries on without a visible join
-      d.layers.push({f:DEPTH.speed[z],lift:DEPTH.lift[z],im:[0,1,2].map(()=>s.add.image(0,-16,key).setOrigin(0).setScrollFactor(0).setDepth(-10+i*.5))});
+      d.layers.push({f:DEPTH.speed[z],lift:DEPTH.lift[z],climb:drawn?DEPTH.climb[z]:0,im:[0,1,2].map(()=>s.add.image(0,-16,key).setOrigin(0).setScale(size).setScrollFactor(0).setDepth(-10+i*.5))});
     });
     s.skyPic.setVisible(false);
     if(!s.textures.exists('softshade')){const t=s.textures.createCanvas('softshade',256,96),c=t.getContext();for(const[x,y,r]of[[80,50,44],[128,44,42],[178,52,42]]){const g=c.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,'rgba(10,24,30,.3)');g.addColorStop(1,'rgba(10,24,30,0)');c.fillStyle=g;c.fillRect(0,0,256,96)}t.refresh()}
     const im=(k,z)=>s.add.image(0,0,k).setScrollFactor(0).setDepth(z);
     d.clouds=[[60,34,'cloud1',.95],[470,22,'cloud2',.9],[820,46,'cloud2',.9]].map(([x,y,k,a])=>({x,y,f:.08,v:9,p:im(k,-9.8).setAlpha(a)}));
+    if(drawn&&th.mist)d.mists=[[80,268,.16,11,-9.25,.09],[760,292,.16,8,-9.25,.09],[400,330,.3,17,-8.75,.15],[1150,318,.3,14,-8.75,.15]].map(([x,y,f,v,z,climb])=>({x,y,f,v,climb,p:im(th.mist,z).setScale(2).setAlpha(.88)}));
     d.shades=[[100,190,2.2],[620,270,2.8]].map(([x,y,k])=>({x,y,f:.2,v:16,p:im('softshade',-7.5).setScale(k,k*.6)}));
     d.flock=[[0,0],[-16,7],[-15,-8],[-31,13],[-30,-14]].map(([x,y],i)=>({x,y,i,g:s.add.graphics().setScrollFactor(0).setDepth(-9.7)}));d.fly=-120;
-    d.leaves=L.theme.leaves&&scene===s?Array.from({length:12},(_,i)=>({x:Math.random()*W,y:Math.random()*BASE,v:.6+Math.random()*.8,o:i*2,p:s.add.rectangle(0,0,6,4,[0x8fcf48,0xd9c24a,0x5aa836][i%3]).setScrollFactor(0).setDepth(1.5)})):[];
+    d.leaves=th.leaves&&scene===s?Array.from({length:12},(_,i)=>({x:Math.random()*W,y:Math.random()*BASE,v:.6+Math.random()*.8,o:i*2,p:s.add.rectangle(0,0,6,4,[0x8fcf48,0xd9c24a,0x5aa836][i%3]).setScrollFactor(0).setDepth(1.5)})):[];
     return d;
   },
   move(s,d,x,dt){
     const t=s.time.now*.001,play=scene===s&&s.hero?.body,wrap=(v,a,b)=>a+(((v-a)%(b-a))+(b-a))%(b-a);
     const up=play?Math.max(0,Math.min(1,(s.top(s.hero.x)>H?0:s.top(s.hero.x)-s.hero.body.bottom)/170)):0;d.dip+=(up-d.dip)*Math.min(1,dt/160);
-    for(const l of d.layers){const o=x*l.f,first=Math.floor(o/d.w),y=-16+Math.round(d.dip*l.lift);l.im.forEach((p,i)=>p.setPosition(Math.round((first+i)*d.w-o),y).setFlipX(!!((first+i)&1)))}
+    const high=play?Math.max(0,-s.cameras.main.scrollY):0;for(const c of d.mists)c.p.setPosition(Math.round(wrap(c.x+c.v*t-x*c.f,-330,W+330)),Math.round(c.y+high*c.climb));
+    for(const l of d.layers){const o=x*l.f,first=Math.floor(o/d.w),y=-16+Math.round(d.dip*l.lift+high*l.climb);l.im.forEach((p,i)=>p.setPosition(Math.round((first+i)*d.w-o),y).setFlipX(!!((first+i)&1)))}
     for(const c of d.clouds)c.p.setPosition(Math.round(wrap(c.x+c.v*t-x*c.f,-90,W+90)),c.y);
     for(const c of d.shades)c.p.setPosition(Math.round(wrap(c.x+c.v*t-x*c.f,-330,W+330)),c.y);
     d.fly+=dt*.034;if(d.fly>W+500)d.fly=-160-Math.random()*300;
@@ -40,7 +44,7 @@ const DEPTH={
     const dx=x-(d.last??x);d.last=x;
     for(const l of d.leaves){l.x-=(26*l.v+18*Math.sin(t+l.o))*dt/1000+dx*.8;l.y+=(20*l.v+14*Math.sin(t*1.7+l.o))*dt/1000;if(l.y>BASE)l.y=-10;l.x=wrap(l.x,-20,W+20);l.p.setPosition(Math.round(l.x),Math.round(l.y)).setAngle(Math.round(Math.sin(t*2+l.o)*3)*30)}
   },
-  plant(s,k,pic){if(!/palm|aloe|grass|tree|bush|coffee|corn/.test(k))return;const tall=pic.height>95;(s.plants??=[]).push({pic,tall,leafy:!/grass|aloe/.test(k),a:0,v:0,wait:0})},
+  plant(s,k,pic){if(!/palm|aloe|grass|tree|bush|coffee|corn|banana/.test(k))return;const tall=pic.height>95;(s.plants??=[]).push({pic,tall,leafy:!/grass|aloe/.test(k),a:0,v:0,wait:0})},
   sway(s,dt){
     const b=s.hero.body,k=Math.min(dt,34)/1000;
     for(const p of s.plants||[]){

@@ -22,6 +22,7 @@ window.Snd=(()=>{
     coin:()=>{const t=ac.currentTime;tone(988,988,.07,'square',.09,t);tone(1319,1319,.2,'square',.09,t+.07)},
     box:()=>{noise(.12,.2,900);tone(180,360,.12,'triangle',.25)},stomp:()=>tone(300,70,.15,'square',.18),hit:()=>tone(200,120,.06,'square',.1),
     hurt:()=>tone(420,80,.35,'sawtooth',.17),power:()=>[0,4,7,12].forEach((n,i)=>tone(hz(64+n),hz(64+n),.14,'square',.13,ac.currentTime+i*.07)),
+    beep:()=>tone(1250,1250,.07,'square',.07),drop:()=>tone(900,260,.45,'triangle',.14),beam:()=>{tone(520,130,.7,'sawtooth',.14);noise(.6,.16,3200)},
     plane:()=>{tone(70,130,1.5,'sawtooth',.13);noise(1.5,.14,500)},
     slam:()=>{noise(.45,.5,260);tone(90,30,.4,'sine',.5)},splash:()=>noise(.5,.3,900),
     win:()=>[62,66,69,74,69,74,78].forEach((n,i)=>tone(hz(n),hz(n),.24,'square',.13,ac.currentTime+i*.13)),lose:()=>[62,58,55,50].forEach((n,i)=>tone(hz(n),hz(n),.3,'triangle',.3,ac.currentTime+i*.2))

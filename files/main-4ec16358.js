@@ -149,7 +149,7 @@ function backdrop(s,th=themeNow(STAGES[0].theme)){
   s.skyPic=s.add.image(-16,-16,th.sky).setOrigin(0).setScrollFactor(0).setDepth(-10);sizeSky(s);
   s.clouds=[[80,60,'cloud1'],[330,110,'cloud2'],[520,40,'cloud1'],[820,90,'cloud2']].map(([x,y,k])=>s.add.image(x,y,k).setScrollFactor(0).setDepth(-9).setVisible(!OWN.plain.includes(artCity)||!!own(k)));
   s.layers=[[th.far,110,.12],[th.mid,152,.35]].map(([k,y,f],i)=>({f,im:[0,1,2].map(()=>s.add.image(0,y,k).setOrigin(0).setScrollFactor(0).setDepth(-8+i))}));
-  s.scenery=DEPTH.make(s);
+  s.scenery=DEPTH.make(s,th);
 }
 function moveBackdrop(s,x,dt){
   if(s.scenery)return DEPTH.move(s,s.scenery,x,dt);
@@ -194,6 +194,10 @@ class Stage extends Phaser.Scene{
     this.zone=zone;
     // sea or a dark pit fills the gaps
     this.water=[];for(let i=1;i<L.ground.length;i++){const a=L.ground[i-1][1]*T,b=L.ground[i][0]*T;for(let x=a;x<b;x+=96){const w=this.add.image(x,BASE+34,L.gap==='water'?'water0':'pit').setOrigin(0).setDepth(1);if(x+96>b)w.setCrop(0,0,b-x,96);this.water.push(w)}}
+    if(theme.layers){ // with a full view behind, a gap high in the mountains is darkened so it never looks like ground
+      if(!this.textures.exists('gapshade')){const t=this.textures.createCanvas('gapshade',4,64),c=t.getContext(),g=c.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(14,16,34,.4)');g.addColorStop(.35,'rgba(14,16,34,.86)');g.addColorStop(1,'rgba(14,16,34,.96)');c.fillStyle=g;c.fillRect(0,0,4,64);t.refresh()}
+      for(let i=1;i<L.ground.length;i++){const p=L.ground[i-1],q=L.ground[i],y=BASE-Math.min(p[2],q[2])*T+8;if(q[0]>p[1])this.add.image(p[1]*T,y,'gapshade').setOrigin(0).setDisplaySize((q[0]-p[1])*T,120).setDepth(.5),this.add.rectangle(p[1]*T,y+120,(q[0]-p[1])*T,H+20-y,0x0e1022,.96).setOrigin(0).setDepth(.5)}
+    }
     for(const[a,b,h]of L.ground){const w=(b-a)*T,y=BASE-h*T,ht=H-y+20;const key=`g${stageNo}_${a}`;strip(this,key,w,ht,theme);this.add.image(a*T,y,key).setOrigin(0).setDepth(2);zone(a*T,y,w,ht+200,this.solids)}
     const board=this.board=(x,y,w,key)=>{const a=[];if(key==='boat'&&own(key)){const p=this.add.image(x+w*24,y,key).setOrigin(.5,.33).setDepth(2);p.dx=w*24;return[p]}for(let i=0;i<w;i++){const p=this.add.image(x+i*T,y,key).setOrigin(0).setDepth(2);if(i+1>w)p.setCrop(0,0,(w-i)*T,24);p.dx=i*T;a.push(p)}return a};
     const oneWay=b=>b.checkCollision.down=b.checkCollision.left=b.checkCollision.right=false;
@@ -202,12 +206,12 @@ class Stage extends Phaser.Scene{
     for(const[x,y,w]of L.crumbles||[])this.addCrumble(x,y,w,'crumble',480);
     this.movers=(L.movers||[]).map(([x,y,w,dx,dy,ms])=>{const z=this.add.rectangle(x*T+w*T/2,y+7,w*T,14).setVisible(false);this.physics.add.existing(z);z.body.setAllowGravity(false).setImmovable(true);oneWay(z.body);return Object.assign(z,{x0:z.x,y0:z.y,tx:dx*T,ty:dy,ms,w:w*T,pics:board(x*T,y,w,'mover')})});
     const land=OWN.land[artCity];if(land)landmarkSpots().forEach((x,i)=>this.add.image(x*T,this.top(x*T)+3,land[i%land.length]).setOrigin(.5,1).setDepth(-1));
-    const swap=k=>{const g=/^ibb_tree/.test(k)?'palm':/^ibb_(bush|coffee|corn)/.test(k)?'aloe':/^ibb_grass/.test(k)?'grass':0;return g&&own(g)?g:k}; // your own tree, plant or grass picture wins
-    for(const[k,x]of L.decor.map(([k,x])=>[swap(k),x]))if(!land||!/^(ibb_)?(tower|house)/.test(k))DEPTH.plant(this,k,this.add.image(x*T,this.top(x*T)+3,k).setOrigin(.5,1).setDepth(/^(ibb_)?grass/.test(k)?3:0));
+    const swap=k=>{const g=/^\w+_(tree|banana)/.test(k)?'palm':/^ibb_(bush|coffee|corn)/.test(k)?'aloe':/^ibb_grass/.test(k)?'grass':0;return g&&own(g)?g:k}; // your own tree, plant or grass picture wins
+    for(const[k,x]of L.decor.map(([k,x])=>[swap(k),x]))if(!land||!/^(\w+_)?(tower|house)/.test(k))DEPTH.plant(this,k,this.add.image(x*T,this.top(x*T)+3,k).setOrigin(.5,1).setDepth(/^(ibb_)?grass/.test(k)?3:0));
     L.boxes.forEach(([x,what],i)=>{const y=this.top(x*T+24)-184,z=zone(x*T,y,T,T,this.solids);z.pic=this.add.image(x*T+24,y+24,'box').setDepth(3);z.what=what;z.id='b'+i;if(run.taken.has(z.id)){z.used=true;z.pic.setTexture('box_used')}this.boxes.push(z)});
     L.coins.forEach(([x,h,n,arc],j)=>{for(let i=0;i<n;i++){const id=`c${j}_${i}`;if(run.taken.has(id))continue;const lift=arc?Math.sin((i+.5)/n*Math.PI)*70:0;this.coins.push(Object.assign(this.add.image((x+i*.9)*T+12,BASE-h-lift,'coin0').setDepth(3),{id}))}});
     this.flags=L.checkpoints.map((x,i)=>Object.assign(this.add.image(x*T,this.top(x*T)+2,run.cp>=i?'flag1':'flag0').setOrigin(.1,1).setDepth(1),{done:run.cp>=i}));
-    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);
+    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);
     // villain waits on his rock at the far end
     if(L.finish)this.goal=this.add.image(L.finish*T,this.top(L.finish*T)+2,'flag0').setOrigin(.1,1).setDepth(1);
     this.add.image(WORLD+6,BASE+4,theme.cliff).setOrigin(1,1).setDepth(1);this.villain=this.add.image(WORLD-62,BASE-108,'vil_shout').setDepth(2);this.setPic(this.villain,'vil_shout',-1);this.villain.setVisible(false);
@@ -241,9 +245,10 @@ class Stage extends Phaser.Scene{
     }
   }
   addEnemy(kind,x){
-    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'}}[kind];
+    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'}}[kind];
     const e={kind,x,feet:BASE-seg[2]*T,dir:-1,hp:k.hp,lo:c(x-170,seg[0]*T+k.r,seg[1]*T-k.r),hi:c(x+130,seg[0]*T+k.r,seg[1]*T-k.r),state:'walk',t:0,cool:700,w:k.w,h:k.h};
     if(kind==='bird'){e.home=e.feet=e.feet-135;e.lo=x-150;e.hi=x+150}
+    if(kind==='drone'){e.floor=e.feet;e.home=e.feet=e.feet-128;e.lo=x-140;e.hi=x+140;e.vx=0;e.cool=300}
     e.pic=this.add.image(x,e.feet+2,k.pic).setDepth(4);if(kind!=='soldier')e.pic.setOrigin(.5,1);this.enemies.push(e);
   }
   rect(x,feet,w,h){return new Phaser.Geom.Rectangle(x-w/2,feet-h,w,h)}
@@ -352,7 +357,7 @@ class Stage extends Phaser.Scene{
       q.vy+=(q.g||0)*dt/1000;q.pic.x+=q.vx*dt/1000;q.pic.y+=q.vy*dt/1000;
       let gone=q.dead||q.pic.x<cam-60||q.pic.x>cam+W+60||(q.kind!=='wave'&&q.pic.y>this.top(q.pic.x));
       const r=q.pic.getBounds();Phaser.Geom.Rectangle.Inflate(r,-4,-3);if(!gone&&!this.dead&&hit(r,hero)){this.hurt(q.pic.x);gone=q.kind!=='wave'}
-      if(gone){if(q.soft&&!q.dead)this.burst(q.pic.x,q.pic.y,q.soft,6);q.pic.destroy()}return!gone});
+      if(gone&&q.blast&&!q.dead){if(this.top(q.pic.x)<H)this.pop(q.pic.x,Math.min(q.pic.y+12,this.top(q.pic.x)),true)}else if(gone){if(q.soft&&!q.dead)this.burst(q.pic.x,q.pic.y,q.soft,6);}if(gone)q.pic.destroy();return!gone});
   }
   addCoin(n=1){run.coins+=n;Save.earn(n);run.lifeCoins+=n;Snd.play('coin');if(run.lifeCoins>=100){run.lifeCoins-=100;run.lives++;toast(X.extraLife);Snd.play('power')}}
   charge(n){const was=run.support;run.support=Math.min(SUPPORT_CAP,run.support+n);if(was<cost()&&run.support>=cost()){toast(X.supportReady);Snd.play('power')}}
@@ -374,8 +379,10 @@ class Stage extends Phaser.Scene{
   }
   hitEnemy(e,dmg,dir,free=false){
     e.hp-=dmg;this.burst(e.x,e.feet-e.h*.6,e.kind==='crab'?0xee6a3c:0xffe679,6);
+    if(e.hp>0&&e.kind==='drone'){Snd.play('hit');e.flash=this.now+70;return}
     if(e.hp>0){Snd.play('hit');e.state='hit';e.t=180;e.dir=-dir;return}
-    Snd.play('stomp');e.state='ko';e.t=900;run.kills++;if(!free)this.charge(e.kind==='soldier'?2:1);
+    Snd.play('stomp');e.state='ko';e.t=900;run.kills++;if(!free)this.charge(['soldier','drone'].includes(e.kind)?2:1);
+    if(e.kind==='drone'){const g=Math.min(this.top(e.x),H+60);e.pic.clearTint();this.tweens.add({targets:e.pic,y:g,angle:dir*150,duration:Math.max(120,(g-e.feet)*2.6),ease:'Quad.in',onComplete:()=>{e.pic.setVisible(false);if(g<H)this.pop(e.x,g)}});return}
     if(e.kind!=='soldier'){e.pic.setFlipY(true);this.tweens.add({targets:e.pic,y:e.kind==='bird'?this.top(e.x)-6:e.pic.y-30,duration:e.kind==='bird'?380:160,ease:'Quad.in',yoyo:e.kind==='crab'})}else this.setPic(e.pic,'sold_ko',e.dir,e.feet+3);
     this.tweens.add({targets:e.pic,alpha:0,delay:600,duration:300});
   }
@@ -385,7 +392,8 @@ class Stage extends Phaser.Scene{
       if(e.state==='ko'){e.t-=dt;if(e.t<=0){e.pic.destroy();return false}return true}
       if(e.x<cam-160||e.x>cam+W+160)return true;
       const dx=hx-e.x,near=Math.abs(dx)<430&&Math.abs(b.bottom-e.feet)<130&&!this.locked;e.cool-=dt;e.t-=dt;
-      if(e.state==='hit'){this.setPic(e.pic,'sold_hit',e.dir,e.feet+2);if(e.t<=0)e.state='walk'}
+      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);
+      else if(e.state==='hit'){this.setPic(e.pic,'sold_hit',e.dir,e.feet+2);if(e.t<=0)e.state='walk'}
       else if(e.state==='aim'){ // a clear pause before the shot, so it can be jumped
         this.setPic(e.pic,'sold_shoot',e.dir,e.feet+2);e.pic.setTint(Math.floor(this.now/80)%2&&e.t<350?0xffb0a0:0xffffff);
         if(e.t<=0){e.state='rest';e.t=450;e.cool=1500;e.pic.clearTint();Snd.play('eshoot');this.eshots.push({kind:'shot',vx:e.dir*270,vy:0,pic:this.add.image(e.x+e.dir*56,e.feet-54,'ebullet').setDepth(5)})}}
@@ -399,11 +407,27 @@ class Stage extends Phaser.Scene{
         else if(e.kind==='bird'){e.pic.setTexture('bird'+Math.floor(this.now/150)%2);if(!this.locked&&e.cool<=0&&Math.abs(dx)<330&&Math.abs(dx)>110&&b.bottom>e.home){e.state='warn';e.t=450}}
         else{if(near&&e.cool<=0&&Math.abs(dx)>70){e.dir=dx>0?1:-1;e.state='aim';e.t=600}else this.setPic(e.pic,'sold_walk'+Math.floor(this.now/170)%4,e.dir,e.feet+2)}
       }
-      e.pic.x=Math.round(e.x);if(e.kind==='bird')e.pic.setY(Math.round(e.feet)).setFlipX(e.dir>0);
+      if(e.kind!=='drone')e.pic.x=Math.round(e.x);if(e.kind==='bird')e.pic.setY(Math.round(e.feet)).setFlipX(e.dir>0);
       if(hit(hero,this.rect(e.x,e.feet,e.w-8,e.h-6))){
         if(b.velocity.y>60&&b.bottom<e.feet-e.h+34){b.setVelocityY(keys.jump?-620:-430);this.jumping=false;this.hitEnemy(e,9,dx>0?-1:1)}else this.hurt(e.x)}
       return true});
   }
+
+  // finds the hero, flashes red, drops a bomb, then comes down to where it can be shot
+  flyDrone(e,dt,dx,b){
+    const s=dt/1000,C=Phaser.Math.Clamp,side=dx>0?-1:1,lo=this.bossOn?ARENA+60:e.lo-150,hi=this.bossOn?WORLD-190:e.hi+150;let vx=0,y=e.home+Math.sin(this.now*.004+e.lo)*7;
+    if(e.state==='walk'){vx=e.dir*62;if(e.x<=e.lo)e.dir=1;if(e.x>=e.hi)e.dir=-1;if(!this.locked&&e.cool<=0&&Math.abs(dx)<310&&b.bottom>e.home-40&&b.bottom<e.floor+100){e.state='hunt';e.t=1500;Snd.play('beep')}}
+    else if(e.state==='hunt'){vx=C(dx*5,-185,185);if(Math.abs(dx)<20||e.t<=0){e.state='warn';e.t=460;Snd.play('beep')}}
+    else if(e.state==='warn'){if(e.t<=0){e.state='sink';e.t=2300;this.dropBomb(e.x,e.feet+4)}}
+    else if(e.state==='sink'){vx=C((dx+side*185)*4,-170,170);if(Math.abs(dx)>105)y=e.floor-30;if(e.t<=0){e.state='walk';e.cool=1300}}
+    e.vx+=(vx-e.vx)*Math.min(1,dt/130);e.x=C(e.x+e.vx*s,lo,hi);e.feet+=C(y-e.feet,-150*s,150*s);
+    if(Math.abs(e.vx)>25&&e.state!=='sink')e.face=e.vx>0?1:-1;else e.face=dx>0?1:-1;
+    e.pic.setTexture('drone'+Math.floor(this.now/45)%4).setFlipX(e.face>0).setPosition(Math.round(e.x),Math.round(e.feet)).setAngle(C(e.vx*.05,-9,9));
+    if(this.now<e.flash)e.pic.setTintFill(0xffffff);else if(e.state==='warn'&&Math.floor(this.now/70)%2)e.pic.setTint(0xff6a5a);else e.pic.clearTint();
+  }
+  dropBomb(x,y){Snd.play('drop');this.eshots.push({blast:true,soft:0xffb070,g:900,vx:0,vy:30,pic:this.add.image(x,y,'drone_bomb').setDepth(5)})}
+  // a small explosion on the ground
+  pop(x,y,hurts){Snd.play('box');this.burst(x,y-14,0xff9a3c,12);const p=this.add.image(x,y+4,'boom').setOrigin(.5,1).setScale(.5).setDepth(6);this.time.delayedCall(130,()=>p.destroy());if(hurts)this.hurtBox(x-32,y-46,64,46)}
 
   // ---------------------------------------------------------- boss
   bossRect(){return this.rect(this.boss.x,this.boss.feet,this.boss.kind.w,this.boss.kind.h)}
@@ -424,8 +448,8 @@ class Stage extends Phaser.Scene{
     $('#boss .bar i').style.width=Math.max(0,o.hp/o.kind.hp*100)+'%';if(o.hp<=0)this.bossDown();
   }
   updateBoss(dt,hero,hit){
-    const o=this.boss,b=this.hero.body,rage=o.hp<=o.kind.hp/2,lo=ARENA+138,hi=WORLD-262;o.t-=dt;
-    if(o.state==='drop'){o.v+=1500*dt/1000;o.feet+=o.v*dt/1000;if(o.feet>=BASE+2){o.feet=BASE+2;this.cameras.main.shake(350,.014);Snd.play('slam');this.burst(o.x,BASE,0xf2d592,40);o.state='walk';o.t=900;o.fighting=true;this.locked=false;$('#boss').hidden=false;$('#boss .bar i').style.width='100%'}}
+    const o=this.boss,b=this.hero.body,rage=o.hp<=o.kind.hp/2,wide=o.kind.air?95:0,lo=ARENA+138-wide,hi=WORLD-262+wide;o.t-=dt;
+    if(o.state==='drop'){o.v+=1500*dt/1000;o.feet+=o.v*dt/1000;const land=BASE+2-(o.kind.air||0);if(o.feet>=land){o.feet=land;if(!o.kind.air){this.cameras.main.shake(350,.014);Snd.play('slam')}this.burst(o.x,BASE,0xf2d592,40);o.state='walk';o.t=900;o.fighting=true;this.locked=false;$('#boss').hidden=false;$('#boss .bar i').style.width='100%'}}
     else if(o.fighting)o.kind.think(this,o,dt,rage,lo,hi);
     o.x=Phaser.Math.Clamp(o.x,lo,hi);if(own('mon_idle'))this.drawOwnMonster(o);else o.kind.draw(this,o,dt);
     for(const p of o.parts)if(this.now<o.flash)p.setTintFill(0xffffff);else if(rage&&o.state!=='down')p.setTint(0xffc0b0);else p.clearTint();
@@ -441,7 +465,7 @@ class Stage extends Phaser.Scene{
   }
   bossDown(){
     const o=this.boss;o.fighting=false;o.state='down';o.t=0;this.over=true;this.locked=true;this.hero.body.setVelocityX(0);run.kills++;$('#boss').hidden=true;Snd.music(false);Snd.play('slam');
-    for(const q of this.eshots)q.pic.destroy();this.eshots=[];this.setPic(this.villain,'vil_fright',-1,BASE-108);
+    for(const q of this.eshots)q.pic.destroy();this.eshots=[];for(const e of this.enemies)if(e.kind==='drone'&&e.state!=='ko'&&e.x>ARENA)this.hitEnemy(e,99,1,true);this.setPic(this.villain,'vil_fright',-1,BASE-108);
     for(let i=0;i<8;i++)this.time.delayedCall(i*170,()=>{this.burst(o.x+Phaser.Math.Between(-80,80),BASE-Phaser.Math.Between(10,120),i%2?0xffe679:o.kind.color,16);this.cameras.main.shake(90,.006);Snd.play('box')});
     this.time.delayedCall(1400,()=>{this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
     this.time.delayedCall(1500,()=>say(X.villain,X.stages[stageNo].villainEnd,2400));
