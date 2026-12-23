@@ -193,13 +193,13 @@ class Stage extends Phaser.Scene{
     const zone=(x,y,w,h,g)=>{const z=this.add.rectangle(x+w/2,y+h/2,w,h).setVisible(false);g.add(z);z.body.setSize(w,h);z.body.updateFromGameObject();return z};
     this.zone=zone;
     // sea or a dark pit fills the gaps
-    this.water=[];for(let i=1;i<L.ground.length;i++){const a=L.ground[i-1][1]*T,b=L.ground[i][0]*T;for(let x=a;x<b;x+=96){const w=this.add.image(x,BASE+34,L.gap==='water'?'water0':'pit').setOrigin(0).setDepth(1);if(x+96>b)w.setCrop(0,0,b-x,96);this.water.push(w)}}
-    if(theme.layers){ // with a full view behind, a gap high in the mountains is darkened so it never looks like ground
+    this.water=[];for(let i=1;i<L.ground.length;i++){const a=L.ground[i-1][1]*T,b=L.ground[i][0]*T;for(let x=a;x<b;x+=96){const w=this.add.image(x,BASE+(theme.water?8:34),L.gap==='water'?(own('water0')?'water0':(theme.water||'water')+'0'):'pit').setOrigin(0).setDepth(1);if(x+96>b)w.setCrop(0,0,b-x,96);this.water.push(w)}}
+    if(theme.layers&&L.gap!=='water'){ // with a full view behind, a gap high in the mountains is darkened so it never looks like ground
       if(!this.textures.exists('gapshade')){const t=this.textures.createCanvas('gapshade',4,64),c=t.getContext(),g=c.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(14,16,34,.4)');g.addColorStop(.35,'rgba(14,16,34,.86)');g.addColorStop(1,'rgba(14,16,34,.96)');c.fillStyle=g;c.fillRect(0,0,4,64);t.refresh()}
       for(let i=1;i<L.ground.length;i++){const p=L.ground[i-1],q=L.ground[i],y=BASE-Math.min(p[2],q[2])*T+8;if(q[0]>p[1])this.add.image(p[1]*T,y,'gapshade').setOrigin(0).setDisplaySize((q[0]-p[1])*T,120).setDepth(.5),this.add.rectangle(p[1]*T,y+120,(q[0]-p[1])*T,H+20-y,0x0e1022,.96).setOrigin(0).setDepth(.5)}
     }
     for(const[a,b,h]of L.ground){const w=(b-a)*T,y=BASE-h*T,ht=H-y+20;const key=`g${stageNo}_${a}`;strip(this,key,w,ht,theme);this.add.image(a*T,y,key).setOrigin(0).setDepth(2);zone(a*T,y,w,ht+200,this.solids)}
-    const board=this.board=(x,y,w,key)=>{const a=[];if(key==='boat'&&own(key)){const p=this.add.image(x+w*24,y,key).setOrigin(.5,.33).setDepth(2);p.dx=w*24;return[p]}for(let i=0;i<w;i++){const p=this.add.image(x+i*T,y,key).setOrigin(0).setDepth(2);if(i+1>w)p.setCrop(0,0,(w-i)*T,24);p.dx=i*T;a.push(p)}return a};
+    const board=this.board=(x,y,w,key)=>{const a=[];if(key==='boat'&&(own(key)||theme.boat)){const p=this.add.image(x+w*24,y,own(key)?key:theme.boat).setOrigin(.5,.33).setDepth(2);p.dx=w*24;return[p]}for(let i=0;i<w;i++){const p=this.add.image(x+i*T,y,key).setOrigin(0).setDepth(2);if(i+1>w)p.setCrop(0,0,(w-i)*T,24);p.dx=i*T;a.push(p)}return a};
     const oneWay=b=>b.checkCollision.down=b.checkCollision.left=b.checkCollision.right=false;
     for(const[x,y,w]of L.platforms){board(x*T,y,w,theme.plat);oneWay(zone(x*T,y,w*T,14,this.planks).body)}
     this.crumbles=[];this.addCrumble=(x,y,w,key,delay)=>{const z=zone(x*T,y,w*T,14,this.planks);oneWay(z.body);this.crumbles.push(Object.assign(z,{crumble:true,delay,y0:y,pics:board(x*T,y,w,key)}))};
@@ -264,7 +264,7 @@ class Stage extends Phaser.Scene{
     if(this.bossOn)this.updateBoss(dt,hero,hit);else if(L.finish){if(this.hero.x>L.finish*T&&!this.over&&!this.dead)this.finishPractice()}else if(this.hero.x>ARENA+150&&!this.dead)this.startBoss();
     if(this.party)PARTY.update(this,dt);
     moveBackdrop(this,this.cameras.main.scrollX,dt);DEPTH.sway(this,dt);
-    const f=Math.floor(this.now/420)%2;for(const w of this.water)if(L.gap==='water'&&w.f!==f){w.f=f;w.setTexture('water'+f)}
+    const f=Math.floor(this.now/420)%2;for(const w of this.water)if(L.gap==='water'&&w.f!==f){w.f=f;w.setTexture((own('water0')?'water':L.theme.water||'water')+f)}
     hud(this);
   }
   finishPractice(){this.over=this.locked=true;this.hero.body.setVelocityX(0);this.goal.setTexture('flag1');this.burst(this.goal.x+30,this.goal.y-90,0xffe679,30);Snd.music(false);Snd.play('win');this.time.delayedCall(1100,practiceScreen)}

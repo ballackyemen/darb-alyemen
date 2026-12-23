@@ -1,4 +1,4 @@
-// Stages 3-9. Raymah (2) and Al-Mahwit (3) are finished; the others are full length in plain shapes until their art arrives, each with an open space for its monster.
+// Stages 3-9. Raymah (2), Al-Mahwit (3) and Al-Hudaydah (4) are finished; the others are full length in plain shapes until their art arrives, each with an open space for its monster.
 // The test copy opens those from the map. When a stage has its monster: give it one and add its number to the list at the end of this file.
 //
 // A stage is written left to right as pieces of ground g(width, height, things) and gaps gap(width, things).
@@ -97,27 +97,27 @@ window.DRAFTS={
     g(12,0,{monkey:[4,9],coin:[[4,40,4]],decor:[['mah_tower2',3],['ibb_grass',6.4],['ibb_coffee',9]]});
     g(28,0,{...end,decor:[['ibb_tree2',5.4],['mah_cactus',10],['mah_tower1',13.5],['ibb_grass',16.5],['ibb_corn',19],['mah_tower2',22.5]]});
   }),
-  // الحديدة: boats, fish and piers
-  4:make({gap:'water',monster:'ali',theme:{sky:'sky',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'cliff'}},(g,gap)=>{
-    g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[7,12]});
+  // الحديدة: the village by the Red Sea; boats, jumping fish and piers. The monster is Ali.
+  4:make({gap:'water',monster:'ali',theme:{sky:'sky',far:'blank',mid:'blank',layers:['hud_l0','hud_l1','hud_l2','hud_l3'],sea:true,water:'hud_water',boat:'hud_boat',ground:'hud_ground',fill:'hud_fill',plat:'hud_plat',cliff:'hud_cliff'}},(g,gap)=>{
+    g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[7,12],decor:[['hud_house1',3.4],['palm',7],['hud_pots',9.4],['hud_houri',12.8]]});
     gap(14,{boat:125,fish:[[7,150,2800]],coin:[[2,110,10]]});
-    g(13,0,{flag:2,box:[[5,'coins']],sold:[10],coin:[[6,40,3]]});
+    g(13,0,{flag:2,box:[[5,'coins']],sold:[10],coin:[[6,40,3]],decor:[['hud_fishrack',4.4],['palm',7.4],['hud_pen',10.4]]});
     gap(3,{coin:arc});
-    g(9,1,{crab:[4,6]});
+    g(9,1,{crab:[4,6],decor:[['hud_wall',4.4],['palm',7.6]]});
     gap(7,{mover:[[.6,54,3,3.3,0,5200]],fish:[[3.5,140,3000]],coin:[[1,110,6]]});
-    g(13,1,{flag:1.5,plat:[[5,108,3]],coin:[[5.3,140,3]],box:[[3,'heart']],sold:[10]});
-    g(8,0,{crab:[4]});
+    g(13,1,{flag:1.5,plat:[[5,108,3]],coin:[[5.3,140,3]],box:[[3,'heart']],sold:[10],decor:[['hud_houri',4],['hud_house1',8.6],['hud_sheep',11.6]]});
+    g(8,0,{crab:[4],decor:[['palm',2],['hud_fishrack',5.4]]});
     gap(16,{boat:135,fish:[[5.5,150,2600],[10.5,150,3100]],coin:[[2,110,12]]});
-    g(14,0,{flag:2,box:[[5,'coins'],[6,'heart']],crab:[9],sold:[12]});
+    g(14,0,{flag:2,box:[[5,'coins'],[6,'heart']],crab:[9],sold:[12],decor:[['hud_pen',4.4],['palm',8],['hud_sheep',10]]});
     gap(8,{crumble:steps,coin:[[1,70,7]]});
-    g(11,0,{box:[[4,'coffee']],bird:[5],sold:[8]});
-    gap(18,{boat:145,fish:[[5,150,2600],[9.5,150,3000],[14,150,2700]],coin:[[2,110,14]]});
-    g(12,0,{flag:2,box:[[5,'heart']],sold:[9]});
+    g(11,0,{box:[[4,'coffee']],bird:[5],sold:[8],decor:[['hud_pots',2],['hud_house1',6]]});
+    gap(18,{boat:145,fish:[[6,150,3400],[12.5,150,3900]],coin:[[2,110,14]]});
+    g(12,0,{flag:2,box:[[5,'heart']],sold:[9],decor:[['hud_houri',4.4],['palm',7.6],['hud_fishrack',10]]});
     gap(3,{coin:arc});
-    g(9,2,{crab:[4,6],coin:[[2,40,4]]});
+    g(9,2,{crab:[4,6],coin:[[2,40,4]],decor:[['hud_pen',4]]});
     gap(3,{coin:arc,fish:[[1.5,150,2800]]});
-    g(9,0,{sold:[6]});
-    g(28,0,end);
+    g(9,0,{box:[[3,'heart']],sold:[6],decor:[['palm',2],['hud_wall',5.4]]});
+    g(28,0,{...end,decor:[['hud_house1',6],['palm',10],['hud_sheep',12],['hud_houri',16],['palm',19.6],['hud_pen',23]]});
   }),
   // عمران: falling rocks and castle gates
   5:make({theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'}},(g,gap)=>{
@@ -221,7 +221,7 @@ window.DRAFTS={
     g(28,0,end);
   }),
 };
-for(const n of[4,7])delete DRAFTS[n].finish; // their monsters are ready, their scenery is not: only the test copy opens them
+for(const n of[7])delete DRAFTS[n].finish; // their monsters are ready, their scenery is not: only the test copy opens them
 // finished stages: open to everyone, in order
-for(const n of[2,3]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
+for(const n of[2,3,4]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
 })();

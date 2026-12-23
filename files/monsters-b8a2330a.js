@@ -115,7 +115,7 @@ window.MONSTERS={
     }},
 
   // Ali: two machine guns, one to duck under and one to jump over (the one that glows fires next), and eyes that burn the marked spot
-  ali:{hp:105,w:72,h:150,color:0xb98f92,flees:true,
+  ali:{hp:90,w:72,h:150,color:0xb98f92,flees:true,
     create(st,o){man(st,o,'ali');o.guns=[64,25].map(h=>Object.assign(st.add.image(0,0,'mgun').setOrigin(.32,.5).setDepth(4.2).setVisible(false),{h}));o.g=st.add.graphics().setDepth(4.3);o.out=0},
     think(st,o,dt,rage,lo,hi){
       const h=st.hero.x,C=Phaser.Math.Clamp;o.glow=0;o.lit=0;o.next=-1;
