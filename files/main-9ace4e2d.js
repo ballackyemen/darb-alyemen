@@ -211,7 +211,7 @@ class Stage extends Phaser.Scene{
     L.boxes.forEach(([x,what],i)=>{const y=this.top(x*T+24)-184,z=zone(x*T,y,T,T,this.solids);z.pic=this.add.image(x*T+24,y+24,'box').setDepth(3);z.what=what;z.id='b'+i;if(run.taken.has(z.id)){z.used=true;z.pic.setTexture('box_used')}this.boxes.push(z)});
     L.coins.forEach(([x,h,n,arc],j)=>{for(let i=0;i<n;i++){const id=`c${j}_${i}`;if(run.taken.has(id))continue;const lift=arc?Math.sin((i+.5)/n*Math.PI)*70:0;this.coins.push(Object.assign(this.add.image((x+i*.9)*T+12,BASE-h-lift,'coin0').setDepth(3),{id}))}});
     this.flags=L.checkpoints.map((x,i)=>Object.assign(this.add.image(x*T,this.top(x*T)+2,run.cp>=i?'flag1':'flag0').setOrigin(.1,1).setDepth(1),{done:run.cp>=i}));
-    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);for(const x of L.monkeys||[])this.addEnemy('monkey',x*T);if(!land)for(const[x,k]of L.snipers||[])this.addSniper(x*T,k);
+    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);for(const x of L.monkeys||[])this.addEnemy('monkey',x*T);for(const x of L.cars||[])this.addEnemy('car',x*T);if(!land)for(const[x,k]of L.snipers||[])this.addSniper(x*T,k);
     // villain waits on his rock at the far end
     if(L.finish)this.goal=this.add.image(L.finish*T,this.top(L.finish*T)+2,'flag0').setOrigin(.1,1).setDepth(1);
     this.add.image(WORLD+6,BASE+4,theme.cliff).setOrigin(1,1).setDepth(1);this.villain=this.add.image(WORLD-62,BASE-108,'vil_shout').setDepth(2);this.setPic(this.villain,'vil_shout',-1);this.villain.setVisible(false);
@@ -245,11 +245,12 @@ class Stage extends Phaser.Scene{
     }
   }
   addEnemy(kind,x){
-    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'},rat:{hp:1,r:0,w:54,h:32,pic:'rat0'},squirrel:{hp:2,r:0,w:46,h:42,pic:'squirrel0'},monkey:{hp:2,r:30,w:56,h:42,pic:'monkey0'}}[kind];
+    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'},rat:{hp:1,r:0,w:54,h:32,pic:'rat0'},squirrel:{hp:2,r:0,w:46,h:42,pic:'squirrel0'},monkey:{hp:2,r:30,w:56,h:42,pic:'monkey0'},car:{hp:8,r:96,w:160,h:70,pic:'car0'}}[kind];
     const e={kind,x,feet:BASE-seg[2]*T,dir:-1,hp:k.hp,lo:c(x-170,seg[0]*T+k.r,seg[1]*T-k.r),hi:c(x+130,seg[0]*T+k.r,seg[1]*T-k.r),state:'walk',t:0,cool:700,w:k.w,h:k.h};
     if(kind==='bird'){e.home=e.feet=e.feet-135;e.lo=x-150;e.hi=x+150}
     if(kind==='drone'){e.floor=e.feet;e.home=e.feet=e.feet-128;e.lo=x-140;e.hi=x+140;e.vx=0;e.cool=300}
     if(kind==='monkey')Object.assign(e,{feet:e.feet+2,a:seg[0]*T+30,b:seg[1]*T-30});
+    if(kind==='car')Object.assign(e,{feet:e.feet+2,a:seg[0]*T+k.r,b:seg[1]*T-k.r,lo:Math.max(seg[0]*T+k.r,x-190),hi:Math.min(seg[1]*T-k.r,x+190),turn:0,v:0});
     e.pic=this.add.image(x,e.feet+2,k.pic).setDepth(4);if(kind!=='soldier')e.pic.setOrigin(.5,1);this.enemies.push(e);
   }
   // a sniper on the roof of a house: he stands behind the parapet, so only his upper body shows and can be hit
@@ -400,10 +401,14 @@ class Stage extends Phaser.Scene{
   }
   hitEnemy(e,dmg,dir,free=false){
     e.hp-=dmg;this.burst(e.x,e.feet-e.h*.6,e.kind==='crab'?0xee6a3c:0xffe679,6);
-    if(e.hp>0&&['drone','squirrel','monkey','sniper'].includes(e.kind)){Snd.play('hit');e.flash=this.now+70;return}
+    if(e.hp>0&&['drone','squirrel','monkey','sniper','car'].includes(e.kind)){Snd.play('hit');e.flash=this.now+70;return}
     if(e.hp>0){Snd.play('hit');e.state='hit';e.t=180;e.dir=-dir;return}
-    Snd.play('stomp');e.state='ko';e.t=900;run.kills++;if(!free)this.charge(['soldier','drone','monkey','sniper'].includes(e.kind)?2:1);
+    Snd.play('stomp');e.state='ko';e.t=900;run.kills++;if(!free)this.charge(e.kind==='car'?4:['soldier','drone','monkey','sniper'].includes(e.kind)?2:1);
     if(e.kind==='drone'){const g=Math.min(this.top(e.x),H+60);e.pic.clearTint();this.tweens.add({targets:e.pic,y:g,angle:dir*150,duration:Math.max(120,(g-e.feet)*2.6),ease:'Quad.in',onComplete:()=>{e.pic.setVisible(false);if(g<H)this.pop(e.x,g)}});return}
+    if(e.kind==='car'){ // it blows up and leaves coins behind
+      e.pic.setTint(0x4a4044);this.cameras.main.shake(200,.008);for(let i=0;i<4;i++)this.time.delayedCall(i*120,()=>this.pop(e.x+[0,-56,48,-10][i],e.feet-[6,22,14,40][i]));
+      if(!free)for(let i=0;i<5;i++){const c=this.add.image(e.x,e.feet-50,'coin0').setDepth(6);this.tweens.add({targets:c,x:e.x+(i-2)*30,y:e.feet-120-(i%2)*18,duration:340,delay:i*60,ease:'Quad.out',onStart:()=>this.addCoin(),onComplete:()=>c.destroy()})}
+      this.tweens.add({targets:e.pic,y:e.pic.y-16,duration:130,yoyo:true,ease:'Quad.out'});this.tweens.add({targets:e.pic,alpha:0,delay:480,duration:340});return}
     if(e.kind==='sniper'){const g=this.top(e.x);e.rifle.line.destroy();for(const[p,a,d]of[[e.pic,dir*160,0],[e.rifle.gun,-dir*300,60]]){p.clearTint().setDepth(4);this.tweens.add({targets:p,x:p.x+dir*46,y:g+(d?-8:10),angle:p.angle+a,duration:430,delay:d,ease:'Quad.in'});this.tweens.add({targets:p,alpha:0,delay:600,duration:260,onComplete:()=>d&&p.destroy()})}return}
     if(e.kind!=='soldier'){e.pic.setFlipY(true);this.tweens.add({targets:e.pic,y:e.kind==='bird'?this.top(e.x)-6:e.pic.y-30,duration:e.kind==='bird'?380:160,ease:'Quad.in',yoyo:e.kind!=='bird'})}else this.setPic(e.pic,'sold_ko',e.dir,e.feet+3);
     this.tweens.add({targets:e.pic,alpha:0,delay:600,duration:300});
@@ -414,7 +419,7 @@ class Stage extends Phaser.Scene{
       if(e.state==='ko'){e.t-=dt;if(e.t<=0){e.pic.destroy();return false}return true}
       if(e.x<cam-160||e.x>cam+W+160){if(e.rifle){e.rifle.line.clear();e.rifle.state='idle'}return true}
       const dx=hx-e.x,near=Math.abs(dx)<430&&Math.abs(b.bottom-e.feet)<130&&!this.locked;e.cool-=dt;e.t-=dt;
-      if(e.gone){e.pic.destroy();return false}
+      if(e.gone){e.pic.destroy();return false}if(e.kind==='car')this.driveCar(e,dt,dx,b,cam);else
       if(e.kind==='drone')this.flyDrone(e,dt,dx,b);else if(e.kind==='monkey')this.runMonkey(e,dt,dx,b);else if(e.kind==='sniper'){const seen=/* never in the back: once the hero has passed, he lets him go */e.x>cam+10&&e.x<cam+W-10&&Math.abs(dx)<560;e.dir=this.aimRifle(e.rifle,e.x,e.feet-26,dt,{on:seen&&dx<-50,aim:1000,lock:420,wait:2100,speed:620});e.pic.setFlipX(e.dir<0);if(this.now<e.flash)e.pic.setTintFill(0xffffff);else e.pic.clearTint()}else if(e.kind==='rat'||e.kind==='squirrel')this.runBeast(e,dt,dx);
       else if(e.state==='hit'){this.setPic(e.pic,'sold_hit',e.dir,e.feet+2);if(e.t<=0)e.state='walk'}
       else if(e.state==='aim'){ // a clear pause before the shot, so it can be jumped
@@ -430,9 +435,9 @@ class Stage extends Phaser.Scene{
         else if(e.kind==='bird'){e.pic.setTexture('bird'+Math.floor(this.now/150)%2);if(!this.locked&&e.cool<=0&&Math.abs(dx)<330&&Math.abs(dx)>110&&b.bottom>e.home){e.state='warn';e.t=450}}
         else{if(near&&e.cool<=0&&Math.abs(dx)>70){e.dir=dx>0?1:-1;e.state='aim';e.t=600}else this.setPic(e.pic,'sold_walk'+Math.floor(this.now/170)%4,e.dir,e.feet+2)}
       }
-      if(e.kind!=='drone')e.pic.x=Math.round(e.x);if(e.kind==='bird')e.pic.setY(Math.round(e.feet)).setFlipX(e.dir>0);
+      if(e.kind!=='drone')e.pic.x=Math.round(e.x)+(e.shift||0);if(e.kind==='bird')e.pic.setY(Math.round(e.feet)).setFlipX(e.dir>0);
       if(hit(hero,this.rect(e.x,e.feet,e.w-8,e.h-6))){
-        if(b.velocity.y>60&&b.bottom<e.feet-e.h+34){b.setVelocityY(keys.jump?-620:-430);this.jumping=false;this.hitEnemy(e,9,dx>0?-1:1)}else if(e.kind!=='sniper')this.hurt(e.x)}
+        if(b.velocity.y>60&&b.bottom<e.feet-e.h+34){b.setVelocityY(keys.jump?-620:-430);this.jumping=false;this.hitEnemy(e,e.kind==='car'?2:9,dx>0?-1:1)}else if(e.kind!=='sniper')this.hurt(e.x)}
       return true});
   }
 
@@ -463,6 +468,22 @@ class Stage extends Phaser.Scene{
     }
     e.x+=e.vx*s;if(e.kind==='squirrel')e.x=C(e.x,ARENA+24,WORLD-150);e.pic.setFlipX(e.dir<0).setY(Math.round(e.feet)+1);
   }
+  // the armed pickup: drives about; when it sees the hero it either revs and charges, or stops and fires three shots
+  driveCar(e,dt,dx,b,cam){
+    const s=dt/1000,near=!this.locked&&!this.dead&&Math.abs(dx)<560&&Math.abs(b.bottom-e.feet)<130&&e.x>cam-40&&e.x<cam+W+40;let v=0,jolt=0;
+    if(e.state==='pass'){v=e.dir*e.speed;e.pic.setDepth(e.x>WORLD-150?.9:4);if(e.dir<0?e.x<ARENA-130:e.x>WORLD+90)e.gone=true} // called by the big one: straight through and away
+    else if(e.state==='walk'){v=e.dir*70;if(e.x<=e.lo)e.dir=1;if(e.x>=e.hi)e.dir=-1;if(near&&e.cool<=0&&Math.abs(dx)>150){e.dir=dx>0?1:-1;e.state=e.turn++%2?'gun':'rev';e.t=e.state==='rev'?700:650;e.left=3;Snd.play(e.state==='rev'?'rev':'beep')}}
+    else if(e.state==='rev'){jolt=2;if(this.now-(e.puff||0)>80){e.puff=this.now;this.burst(e.x-e.dir*96,e.feet-14,0x8a8088,4)}if(e.t<=0){e.state='charge';e.t=2200;e.past=0}}
+    else if(e.state==='charge'){v=e.dir*350;if(dx*e.dir<0)e.past+=Math.abs(v)*s;if(e.dir<0?e.x<=e.a+4:e.x>=e.b-4)e.t=0;if(e.t<=0||e.past>150){e.state='rest';e.t=1100;this.burst(e.x+e.dir*70,e.feet-4,0xe0ac78,10)}}
+    else if(e.state==='gun'){e.dir=dx>0?1:-1;if(e.t<=0){this.carShot(e.x-e.dir*19,e.feet-84,290,e);e.t=210;if(--e.left<=0){e.state='rest';e.t=900}}}
+    else if(e.state==='rest'&&e.t<=0){e.state='walk';e.cool=900;e.lo=Math.max(e.a,e.x-190);e.hi=Math.min(e.b,e.x+190)}
+    e.v+=(v-e.v)*Math.min(1,dt/(e.state==='rest'?170:90));e.x+=e.v*s;if(e.state!=='pass')e.x=Phaser.Math.Clamp(e.x,e.a,e.b);e.roll=(e.roll||0)+Math.abs(e.v)*s;
+    e.pic.setTexture('car'+(e.state==='rev'?Math.floor(this.now/45)%4:Math.floor(e.roll/9)%4)).setFlipX(e.dir>0).setY(Math.round(e.feet)+1-(Math.abs(e.v)>40&&Math.floor(e.roll/26)%2?1:0));e.shift=jolt?Math.round(Math.sin(this.now*.09)*jolt):0;
+    if(this.now<e.flash)e.pic.setTintFill(0xffffff);else if(['rev','gun'].includes(e.state)&&e.left===3&&Math.floor(this.now/80)%2)e.pic.setTint(0xffa088);else e.pic.clearTint();
+  }
+  // a bullet from a car's gun: over the cab and down towards the hero's chest as he stood when the burst began
+  carShot(x,y,speed,o){const b=this.hero.body;if(!o.aimed||this.now-o.aimed>700){o.aimed=this.now;o.sx=b.center.x;o.sy=b.bottom-40}const d=Math.max(150,Math.abs(o.sx-x)),dir=o.dir,a=Math.min(.45,Math.atan2(o.sy-y,d)),mx=x+dir*8;o.aimed=this.now;
+    Snd.play('eshoot');this.burst(mx,y,0xffe679,4);this.eshots.push({kind:'shot',vx:dir*Math.cos(a)*speed,vy:Math.sin(a)*speed,pic:this.add.image(mx,y,'ebullet').setDepth(5)})}
   // a young baboon: walks about, crouches and flashes when the hero comes close, then leaps at him; it never leaves its own ground
   runMonkey(e,dt,dx,b){
     const s=dt/1000,C=Phaser.Math.Clamp;e.floor??=e.feet;let step=0;
@@ -503,7 +524,7 @@ class Stage extends Phaser.Scene{
     if(o.state!=='down')o.x=Phaser.Math.Clamp(o.x,lo,hi);if(own('mon_idle'))this.drawOwnMonster(o);else o.kind.draw(this,o,dt);
     // the leader on his rock snipes at the hero while the monster fights, and aims only between its attacks
     if(this.vilRifle&&o.state!=='down')this.aimRifle(this.vilRifle,WORLD-64,BASE-166,dt,{on:o.fighting&&(this.vilRifle.state==='lock'||['walk','rest','stuck'].includes(o.state)),aim:rage?600:750,lock:420,wait:rage?1500:1900,speed:640});
-    for(const p of o.parts)if(this.now<o.flash)p.setTintFill(0xffffff);else if(rage&&o.state!=='down')p.setTint(0xffc0b0);else p.clearTint();
+    for(const p of o.parts)if(this.now<o.flash)p.setTintFill(0xffffff);else if(o.warn&&o.state!=='down')p.setTint(0xff9a80);else if(rage&&o.state!=='down')p.setTint(0xffc0b0);else p.clearTint();
     if(o.state!=='down'&&this.villain.texture.key===art('vil_shout'))this.villain.y=BASE-108-(Math.floor(this.now/260)%6===0?4:0);
     if(o.fighting&&!o.safe&&!this.dead&&hit(hero,this.bossRect())){
       if(b.velocity.y>40&&b.bottom<o.feet-o.kind.h+42){b.setVelocity(b.velocity.x+(this.hero.x<o.x?-160:160),-560);this.jumping=false;Snd.play('stomp');this.hitBoss(2)}else this.hurt(o.x)}
@@ -519,7 +540,7 @@ class Stage extends Phaser.Scene{
     const o=this.boss;o.fighting=false;o.state='down';o.t=0;this.over=true;this.locked=true;this.hero.body.setVelocityX(0);run.kills++;$('#boss').hidden=true;Snd.music(false);Snd.play('slam');
     for(const q of this.eshots)q.pic.destroy();this.eshots=[];for(const e of this.enemies)if(e.state!=='ko'&&e.x>ARENA-60)this.hitEnemy(e,99,1,true);this.setPic(this.villain,'vil_fright',-1,BASE-108);
     for(let i=0;i<8;i++)this.time.delayedCall(i*170,()=>{this.burst(o.x+Phaser.Math.Between(-80,80),BASE-Phaser.Math.Between(10,120),i%2?0xffe679:o.kind.color,16);this.cameras.main.shake(90,.006);Snd.play('box')});
-    this.time.delayedCall(1400,()=>{if(o.kind.flees){o.flee=true;o.dir=-1;const to=WORLD-W-130;this.tweens.add({targets:o,x:to,duration:Math.min(1900,(o.x-to)*2.3)})}else this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
+    this.time.delayedCall(1400,()=>{if(o.kind.wreck){this.cameras.main.shake(400,.016);Snd.play('slam');for(let i=0;i<9;i++)this.time.delayedCall(i*70,()=>this.pop(o.x+Phaser.Math.Between(-110,110),BASE-Phaser.Math.Between(0,80)));this.tweens.add({targets:o.pic,alpha:0,delay:380,duration:420})}else if(o.kind.flees){o.flee=true;o.dir=-1;const to=WORLD-W-130;this.tweens.add({targets:o,x:to,duration:Math.min(1900,(o.x-to)*2.3)})}else this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
     this.time.delayedCall(1500,()=>say(X.villain,X.stages[stageNo].villainEnd,2400));
     this.time.delayedCall(2700,()=>{this.setPic(this.villain,'vil_run',1,BASE-108);this.tweens.add({targets:this.villain,x:WORLD+120,duration:800})});
     this.time.delayedCall(3500,()=>{Save.finish(stageNo);PARTY.start(this,()=>{Snd.music(false);Revenue.pause('cityFreed',winScreen)})});

@@ -188,5 +188,32 @@ window.MONSTERS={
       const shake=(down&&!o.flee)||(o.state==='dash'&&o.t>0)||(o.state==='roar'&&o.go)?Math.sin(st.now*.09)*2:0,calm=/w0$/.test(k);
       o.pic.setTexture(k).setOrigin(o.dir>0?.41:.59,1).setFlipX(o.dir<0).setPosition(Math.round(o.x+shake),Math.round(o.feet)).setScale(1,calm?1+.012*Math.sin(st.now*.005):1);
     }},
+
+  // the armoured pickup: charges from end to end until it stalls against the wall, fires over its cab, and rolls oil drums that can be shot or jumped; when angry it calls a second car
+  car:{hp:112,w:212,h:92,color:0xffa04a,wreck:true,
+    create(st,o){o.pic=st.add.image(0,0,'carb0').setOrigin(.5,1).setDepth(4);o.parts=[o.pic];o.v=0;o.roll=0;o.arrow=st.add.image(0,BASE+3,'mark').setOrigin(.5,1).setDepth(6).setVisible(false)},
+    think(st,o,dt,rage,lo,hi){
+      const C=Phaser.Math.Clamp,s=dt/1000,d=st.hero.x-o.x,mid=(lo+hi)/2;let v=0;o.jolt=0;o.hot=false;o.vx??=0;
+      for(const q of st.eshots)if(q.drum){if(q.pic.y>=BASE-20&&q.vy>=0){if(q.g){q.g=0;q.vx=Math.sign(q.vx)*(rage?265:225);Snd.play('stomp')}q.pic.y=BASE-20;q.vy=0}q.pic.angle+=q.vx*s*2.8}
+      if(o.state==='walk'){ // backs off or follows, always facing him
+        o.dir=toward(st,o);const far=Math.abs(d);if(far>330)v=o.dir*(rage?130:95);else if(far<200)v=-o.dir*(rage?120:90);
+        if(o.t<=0){if(rage&&!o.angry){o.angry=true;o.turn=0}pick(st,o,rage?['call','ram','drums','guns']:['drums','ram','guns'],600);o.go=0;if(o.state==='ram'){o.t=rage?620:820;o.back=rage?1:0;Snd.play('rev')}else if(o.state==='call'){o.t=950;Snd.play('horn')}else Snd.play('beep')}}
+      else if(o.state==='ram'){
+        o.hot=o.t>0;if(o.t>0){o.jolt=2;if(st.now-(o.puff||0)>70){o.puff=st.now;st.burst(o.x-o.dir*132,BASE-16,0x8a8088,5)}}
+        else{v=o.dir*(rage?440:390);if(o.dir>0?o.x>=hi-3:o.x<=lo+3){o.vx=v=0;st.thud();if(o.back-->0){o.dir*=-1;o.t=520;Snd.play('rev')}else{o.state='stall';o.t=rage?1300:1900}}}}
+      else if(o.state==='stall'){if(st.now-(o.puff||0)>130){o.puff=st.now;st.burst(o.x+o.dir*88,o.feet-78,0xd8d4d0,5)}if(o.t<=0){o.state='walk';o.t=rage?500:900}}
+      else if(o.state==='drums'){o.hot=!o.shots;if(o.t<=0){const x=o.x-o.dir*50;st.eshots.push({kind:'wave',drum:true,soft:0xffa04a,g:1000,vx:o.dir*250,vy:-300,pic:st.add.image(x,o.feet-112,'car_drum').setDepth(5)});Snd.play('jump');o.t=rage?780:950;if(++o.shots>=3)rest(o,rage?800:1200)}}
+      else if(o.state==='guns'){o.hot=!o.shots;if(!o.shots)o.dir=toward(st,o);if(o.t<=0){st.carShot(o.x-o.dir*26,o.feet-114,rage?350:310,o);o.shots++;o.t=o.shots%3?170:620;if(!(o.shots%3))o.aimed=0;if(o.shots>=(rage?9:6))rest(o,rage?700:1100)}}
+      else if(o.state==='call'){ // a second car comes from behind it and drives straight through
+        o.hot=true;const side=o.dir<0?1:-1;o.arrow.setVisible(Math.floor(st.now/80)%2===0).x=side>0?WORLD-160:ARENA+34;
+        if(o.t<=0){o.arrow.setVisible(false);st.addEnemy('car',side>0?WORLD+60:ARENA-120);const e=st.enemies.at(-1);Object.assign(e,{x:side>0?WORLD+60:ARENA-120,feet:BASE+2,dir:-side,state:'pass',speed:345,hp:5});rest(o,2100)}}
+      else if(o.state==='rest'&&o.t<=0){o.state='walk';o.t=rage?500:1000}
+      o.vx+=(v-o.vx)*Math.min(1,dt/110);o.x=C(o.x+o.vx*s,lo,hi);o.roll+=Math.abs(o.vx)*s;
+    },
+    draw(st,o){
+      const down=o.state==='down',drive=Math.abs(o.vx||0)>30&&!down,f=o.jolt?Math.floor(st.now/45)%4:Math.floor(o.roll/12)%4;if(down)o.arrow.setVisible(false);
+      o.pic.setTexture('carb'+f).setFlipX(o.dir>0).setPosition(Math.round(o.x+(o.jolt||down?Math.sin(st.now*.09)*2:0)),Math.round(o.feet)-(drive&&Math.floor(o.roll/30)%2?2:0)).setAngle(o.state==='stall'?o.dir*1.5:0);
+      if(down&&st.now-(o.puff||0)>90){o.puff=st.now;st.burst(o.x+o.dir*70,o.feet-90,0x5a5056,5)}o.warn=o.hot&&Math.floor(st.now/80)%2;
+    }},
 };
 })();

@@ -7,13 +7,13 @@
 const list=()=>[];
 function make(opts,plan){
   const L={gap:'pit',theme:{sky:'sky',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'},decor:[],...opts};
-  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','drones','monkeys','snipers','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
+  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','drones','monkeys','snipers','cars','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
   let x=0,h=0,high=0;
   const things=(o,w)=>{
     const up=h*48,y=384-up;
     for(const[d,what]of o.box||[])L.boxes.push([x+d,what]);
     for(const[d,u,n,arc]of o.coin||[])L.coins.push([x+d,up+u,n,arc]);
-    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds'],['drone','drones'],['monkey','monkeys']])for(const d of o[k]||[])L[to].push(x+d);
+    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds'],['drone','drones'],['monkey','monkeys'],['car','cars']])for(const d of o[k]||[])L[to].push(x+d);
     for(const[k,d]of o.decor||[])L.decor.push([k,x+d]);
     for(const[d,house]of o.snipe||[])L.snipers.push([x+d,house]); // on the roof of the house that stands at the same place
     if(o.flag!==undefined)L.checkpoints.push(x+o.flag);
@@ -120,25 +120,24 @@ window.DRAFTS={
     g(9,0,{box:[[3,'heart']],sold:[6],decor:[['palm',2],['hud_wall',5.4]]});
     g(28,0,{...end,decor:[['hud_house1',6],['palm',10],['hud_sheep',12],['hud_houri',16],['palm',19.6],['hud_pen',23]]});
   }),
-  // عمران: falling rocks and castle gates
-  5:make({theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'}},(g,gap)=>{
-    g(18,0,{coin:[[4,40,3],[9,40,8]],box:[[6,'coins']],rocks:[[9,17,1700]]});
-    g(9,1,{sold:[6],coin:[[2,40,3]]});
-    g(20,0,{plat:[[3,108,3]],coin:[[3.3,150,2]],gate:[[12,4.5,108]],sold:[8],flag:14,box:[[17,'coins']]});
-    g(14,1,{rocks:[[1,13,1400]],coin:[[2,40,10]],crab:[9]});
+  // عمران: the high plain and the walled old city: armed pickups on the open ground, castle gates to open, rocks from the old walls
+  5:make({monster:'car',theme:{sky:'sky',far:'blank',mid:'blank',layers:['amr_l0','amr_l1','amr_l2','amr_l3'],ground:'amr_ground',fill:'amr_fill',plat:'amr_plat',cliff:'amr_cliff'}},(g,gap)=>{
+    g(15,0,{coin:[[4,40,4]],box:[[7,'coins'],[8,'coins']],crab:[11],decor:[['amr_tower2',3.4],['amr_hay',9.6],['ibb_corn',12.6]]});
+    g(9,1,{sold:[6],coin:[[2,40,3]],decor:[['amr_wall',3.6],['ibb_grass',7.6]]});
+    g(24,0,{plat:[[5,108,3],[14,108,3]],coin:[[5.3,140,3],[14.3,140,3]],car:[13],box:[[20,'heart']],decor:[['amr_well',2.4],['ibb_corn',8.4],['amr_tower1',11.6],['amr_hay',18]]});
     gap(3,{coin:arc});
-    g(11,2,{sold:[8],box:[[4,'heart']]});
-    g(23,0,{plat:[[3,108,3],[7,214,3]],coin:[[3.3,140,3],[7.2,246,1]],crab:[6,12],gate:[[17,8.5,214]],box:[[13,'coins'],[20,'coins']]});
-    g(12,1,{flag:2,rocks:[[4,12,1300]],sold:[9]});
+    g(20,0,{flag:1.5,plat:[[4,108,3]],coin:[[4.3,140,3]],gate:[[14,6.6,108]],sold:[10],box:[[17,'coins']],decor:[['amr_wall',8.4],['amr_tower2',17.6]]});
+    g(13,1,{rocks:[[1,12,1500]],coin:[[2,40,9]],crab:[9],decor:[['amr_wall',5.4],['ibb_grass',10.4]]});
     gap(3,{coin:arc});
-    g(12,1,{rocks:[[0,11,1200]],crab:[6],coin:[[2,40,8]]});
-    g(12,0,{box:[[4,'heart']],sold:[8]});
+    g(11,2,{sold:[8],box:[[4,'heart'],[5,'coffee']],decor:[['amr_tower2',2.6],['ibb_corn',6.6]]});
+    g(25,0,{flag:1.5,plat:[[6,108,3],[15,108,3]],coin:[[6.2,140,3],[15.2,140,3],[21,40,3]],car:[14],box:[[11,'coins'],[20,'coins']],decor:[['amr_hay',4],['amr_tower1',9],['amr_well',13.4],['ibb_corn',18],['amr_wall',22]]});
+    gap(7,{mover:[[.6,30,3,3.3,0,4800]],coin:[[1,90,6]]});
+    g(18,1,{flag:1.5,plat:[[4,108,3],[8,214,3]],coin:[[4.3,140,3],[8.2,246,2]],gate:[[14,10.6,214]],crab:[7],sold:[11],box:[[16,'heart']],decor:[['amr_tower2',5.6],['ibb_grass',10],['amr_hay',12]]});
+    g(12,0,{rocks:[[1,11,1400]],coin:[[2,40,8]],bird:[6],decor:[['amr_wall',5],['ibb_corn',9.6]]});
+    g(27,0,{flag:2,plat:[[7,108,3],[17,108,3]],coin:[[7.2,140,3],[17.2,140,3],[11,40,4]],car:[13,22],box:[[4,'heart'],[23,'coins']],decor:[['amr_tower1',5],['amr_well',10.6],['amr_tower2',14.6],['amr_hay',20],['ibb_corn',24.6]]});
     gap(3,{coin:arc});
-    g(18,0,{rocks:[[3,12,1100]],gate:[[13,8,40]],crab:[5],coin:[[2,40,4]]});
-    g(14,2,{flag:2,box:[[5,'coffee']],sold:[8,12]});
-    g(9,1,{crab:[4,6],coin:[[2,40,4]]});
-    g(11,0,{rocks:[[1,10,1100]],sold:[7]});
-    g(28,0,end);
+    g(10,1,{box:[[3,'heart']],sold:[7],coin:[[2,40,4]],decor:[['amr_wall',5]]});
+    g(28,0,{...end,decor:[['amr_tower1',6],['ibb_corn',10],['amr_hay',12.4],['amr_wall',17],['amr_tower2',22.4],['ibb_grass',25]]});
   }),
   // حجة: rope bridges and cannons
   6:make({},(g,gap)=>{
@@ -224,5 +223,5 @@ window.DRAFTS={
 };
 for(const n of[7])delete DRAFTS[n].finish; // their monsters are ready, their scenery is not: only the test copy opens them
 // finished stages: open to everyone, in order
-for(const n of[2,3,4]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
+for(const n of[2,3,4,5]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
 })();
