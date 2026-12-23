@@ -9,7 +9,7 @@ const DEPTH={
   make(s,th){
     const cuts=(OWN.cuts||{})[artCity]||(OWN.cuts||{})[0],drawn=th.layers&&!['sky','far','mid'].some(own)&&th.layers; // drawn = a city whose layers are separate pictures already, at half size
     if(!drawn&&(!cuts||!own('sky')))return null;
-    const src=img(s,drawn?drawn[0]:'sky'),size=drawn?2:1,w=src.width*size,h=src.height,all=drawn||[null,...cuts],n=all.length,at=i=>n===1?0:Math.round(i*3/(n-1)),d={w,x:0,dip:0,layers:[],mists:[]};
+    const src=img(s,drawn?drawn[0]:'sky'),size=drawn?2:1,w=drawn?1280:src.width*size,h=src.height,all=drawn||[null,...cuts],n=all.length,at=i=>n===1?0:Math.round(i*3/(n-1)),d={w,x:0,dip:0,layers:[],mists:[]};
     all.forEach((cut,i)=>{
       const key=drawn?cut:`depth${artCity}_${i}`,z=at(i);
       if(!drawn&&!s.textures.exists(key)){
@@ -22,10 +22,10 @@ const DEPTH={
       // every second copy is mirrored, so the picture carries on without a visible join
       d.layers.push({f:DEPTH.speed[z],lift:DEPTH.lift[z],climb:drawn?DEPTH.climb[z]:0,im:[0,1,2].map(()=>s.add.image(0,-16,key).setOrigin(0).setScale(drawn?w/img(s,key).width:1).setScrollFactor(0).setDepth(-10+i*.5))});
     });
-    s.skyPic.setVisible(false);
+    s.skyPic.setVisible(false);if(th.glow)for(const c of s.clouds||[])c.setVisible(false); // a sunset picture has clouds of its own
     if(!s.textures.exists('softshade')){const t=s.textures.createCanvas('softshade',256,96),c=t.getContext();for(const[x,y,r]of[[80,50,44],[128,44,42],[178,52,42]]){const g=c.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,'rgba(10,24,30,.3)');g.addColorStop(1,'rgba(10,24,30,0)');c.fillStyle=g;c.fillRect(0,0,256,96)}t.refresh()}
     const im=(k,z)=>s.add.image(0,0,k).setScrollFactor(0).setDepth(z);
-    d.clouds=[[60,34,'cloud1',.95],[470,22,'cloud2',.9],[820,46,'cloud2',.9]].map(([x,y,k,a])=>({x,y,f:.08,v:9,p:im(k,-9.8).setAlpha(a)}));
+    d.clouds=[[60,34,'cloud1',.95],[470,22,'cloud2',.9],[820,46,'cloud2',.9]].map(([x,y,k,a])=>({x,y,f:.08,v:9,p:im(k,-9.8).setAlpha(a).setTint(th.glow||0xffffff)}));
     if(drawn&&th.mist)d.mists=[[80,268,.16,11,-9.25,.09],[760,292,.16,8,-9.25,.09],[400,330,.3,17,-8.75,.15],[1150,318,.3,14,-8.75,.15]].map(([x,y,f,v,z,climb])=>({x,y,f,v,climb,p:im(th.mist,z).setScale(2).setAlpha(.88)}));
     if(drawn&&th.sea){ // glints that come and go on the water, sailing boats that pass and rock, and gulls instead of leaves
       d.glints=Array.from({length:46},(_,i)=>{const k=Math.pow((i+.5)/46,1.3);return{x:(i*397)%(W+80),y:222+k*158,f:.05+k*.06,o:i*1.7,p:s.add.rectangle(0,0,8+k*30,k>.35?3:2,i%3?0xd8f8f2:0xffffff).setScrollFactor(0).setDepth(-9.9)}});
