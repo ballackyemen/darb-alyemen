@@ -1,19 +1,25 @@
 'use strict';
 // After the monster falls: the freed family runs out from behind the rock, jumps for joy and throws flowers while the flag of Yemen goes up.
 const PARTY={
-  ms:9000,          // how long it lasts before the results show
+  ms:10500,         // how long it lasts before the results show
   turnAt:4400,      // when they turn to the flag and the girls run to it
   skipAfter:1500,   // from then on a tap or a key goes straight to the results
   // to = place in the arena, then = where a girl runs when the flag goes up, last = the way she faces there, h and ms = how high and how fast they jump
   who:[{k:'fam_little',girl:true,to:268,then:640,last:-1,wait:260,speed:255,stride:34,h:46,ms:640},{k:'fam_father',to:352,wait:0,speed:205,stride:44,h:0,ms:900},
     {k:'fam_sister',girl:true,to:438,then:694,last:-1,wait:140,speed:250,stride:42,h:54,ms:720},{k:'fam_brother',to:522,wait:420,speed:215,stride:42,h:20,ms:1040}],
+  postAt:3000,      // when the journalist's post appears
+  post(st){ // a post card with his picture; the numbers under it climb quickly
+    const P=X.press,[big,small]=P.posts[stageNo]||[X.cityFreed+' '+X.cities[stageNo],''],q=$('#post'),put=(k,v)=>q.querySelector(k).textContent=v;
+    q.querySelector('img').src=img(st,'press').src;put('b',P.name);put('bdi',P.handle);put('time',P.now);put('h3',big);put('p span',small);put('em',P.tag);q.hidden=false;$('#say').hidden=true;Snd.play('coin');
+  },
+  counts(t){const k=1-Math.pow(1-Math.min(1,t/3800),2),n=v=>Math.round(v*k).toLocaleString('ar-EG');$('#post').querySelectorAll('i span').forEach((e,i)=>{const v=n([1842,12650,48300][i]);if(e.textContent!==v)e.textContent=v})},
   pole:572,tall:252,
   start(st,done){
     const p=st.party={t:0,next:900,flowers:[],petals:[],who:[],top:false};Snd.play('win');Snd.music(true);say(X.family,X.familyThanks,2700);
     for(const f of PARTY.who)p.who.push({...f,to:ARENA+f.to,x:WORLD-70,dir:-1,v:0,step:0,at:0,pic:st.add.image(WORLD-70,BASE+3,f.k+'_r0').setOrigin(.5,1).setDepth(.9).setVisible(false)});
     const x=ARENA+PARTY.pole;p.pole=[st.add.rectangle(x,BASE+2,8,0,0x2a1620),st.add.rectangle(x,BASE+2,4,0,0xe0c48a),st.add.circle(x,BASE,6,0xffd24a).setStrokeStyle(2,0x2a1620)];
     p.pole.forEach((q,i)=>{q.setDepth(2);if(i<2)q.setOrigin(.5,1)});p.flag=st.add.image(x+4,0,'yemen0').setOrigin(0,0).setDepth(2.1).setVisible(false);
-    const skip=e=>{if(!e.repeat&&p.t>PARTY.skipAfter)end()},end=p.end=()=>{if(p.done)return;p.done=true;removeEventListener('keydown',skip);removeEventListener('pointerdown',skip);if(scene===st)done()};
+    const skip=e=>{if(!e.repeat&&p.t>PARTY.skipAfter)end()},end=p.end=()=>{if(p.done)return;p.done=true;$('#post').hidden=true;removeEventListener('keydown',skip);removeEventListener('pointerdown',skip);if(scene===st)done()};
     addEventListener('keydown',skip);addEventListener('pointerdown',skip);
   },
   flower(st,p,x,y,vx,vy){p.flowers.push({x,y,vx,vy,spin:(Math.random()-.5)*.6,pic:st.add.image(x,y,'flower'+Math.floor(Math.random()*4)).setScale(1.5).setDepth(5)});if(p.flowers.length>60){const f=p.flowers.shift();f.pic.destroy()}},
@@ -56,6 +62,7 @@ const PARTY={
     p.pole[0].setSize(8,h).setOrigin(.5,1);p.pole[1].setSize(4,h).setOrigin(.5,1);p.pole[2].setPosition(ARENA+PARTY.pole,BASE-h).setVisible(h>0);
     if(p.t>2300)p.flag.setVisible(true).setTexture('yemen'+Math.floor(p.t/110)%6).setY(Math.round(BASE-100-k*(PARTY.tall-106)));
     if(k===1&&!p.top){p.top=true;Snd.play('win');for(const d of[20,70,120])st.burst(ARENA+PARTY.pole+d,BASE-PARTY.tall+50,0xffe679,16)}
+    if(!p.done&&p.t>PARTY.postAt){if(!p.post){p.post=true;PARTY.post(st)}PARTY.counts(p.t-PARTY.postAt)}
     if(p.t>PARTY.ms)p.end();
   }
 };

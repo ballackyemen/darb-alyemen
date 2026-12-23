@@ -67,7 +67,7 @@ let isTouch=matchMedia('(pointer:coarse)').matches;
 // a laptop with a touch screen gets the buttons once it is touched
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){isTouch=true;if(scene&&!$('#screen').classList.contains('on'))$('#touch').hidden=false}});
 Turn.onshow=()=>pause();
-function screen(html,cls=''){const s=$('#screen');s.className=html?'on '+cls:'';s.innerHTML=html?`<div>${html}</div>`:'';$('#touch').hidden=!isTouch||!!html;$('#say').hidden=$('#toast').hidden=true;if(html)releaseAll()}
+function screen(html,cls=''){const s=$('#screen');s.className=html?'on '+cls:'';s.innerHTML=html?`<div>${html}</div>`:'';$('#touch').hidden=!isTouch||!!html;$('#say').hidden=$('#toast').hidden=$('#post').hidden=true;if(html)releaseAll()}
 function on(id,fn){const b=$(id);b.onclick=()=>{Snd.init();fn()};return b}
 const openPowers=()=>Object.keys(POWERS).filter(Save.open);
 const keyHelp=()=>isTouch?'':`<p class="keys"><kbd>→</kbd> <kbd>←</kbd> ${X.walk} &nbsp; <kbd>${X.space}</kbd> ${X.jump} &nbsp; <kbd>↓</kbd> ${X.duck} &nbsp; <kbd>X</kbd> ${X.shoot} &nbsp; <kbd>C</kbd> ${X.support}${openPowers().length>1?` &nbsp; <kbd>V</kbd> ${X.swap}`:''}</p>`;
