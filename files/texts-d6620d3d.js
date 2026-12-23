@@ -23,7 +23,7 @@ window.TEXT={
   // منشور الصحفي عند تحرير كل مدينة: سطر كبير ثم سطر صغير
   // The journalist's post when a city is freed: a big line, then a small one. The name was chosen by the owner; the handle is made up.
   press:{
-    name:'مالك مُحب اليمن', handle:'@darb_press', now:'الآن', tag:'#درب_اليمن',
+    name:'مالك محب اليمن', handle:'@darb_press', now:'الآن', tag:'#درب_اليمن',
     posts:[
       ['تحررت البيضاء','الأهالي يستقبلون البطل بالورود.'],
       ['تحررت إب','الفرحة تملأ الجبال الخضراء.'],
