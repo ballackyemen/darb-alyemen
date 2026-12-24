@@ -422,7 +422,7 @@ class Stage extends Phaser.Scene{
       if(e.x<cam-160||e.x>cam+W+160){if(e.rifle){e.rifle.line.clear();e.rifle.state='idle'}return true}
       const dx=hx-e.x,near=Math.abs(dx)<430&&Math.abs(b.bottom-e.feet)<130&&!this.locked;e.cool-=dt;e.t-=dt;
       if(e.gone){e.pic.destroy();return false}if(e.kind==='car')this.driveCar(e,dt,dx,b,cam);else
-      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);else if(e.kind==='monkey')this.runMonkey(e,dt,dx,b);else if(e.kind==='viper')this.runViper(e,dt,dx,b);else if(e.kind==='sniper'){const seen=/* never in the back: once the hero has passed, he lets him go */e.x>cam+10&&e.x<cam+W-10&&Math.abs(dx)<560;e.dir=this.aimRifle(e.rifle,e.x,e.feet-26,dt,{on:seen&&dx<-50,aim:1000,lock:420,wait:2100,speed:620});e.pic.setFlipX(e.dir<0);if(this.now<e.flash)e.pic.setTintFill(0xffffff);else e.pic.clearTint()}else if(e.kind==='rat'||e.kind==='squirrel')this.runBeast(e,dt,dx);
+      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);else if(e.kind==='monkey')this.runMonkey(e,dt,dx,b);else if(e.kind==='viper')this.runViper(e,dt,dx,b);else if(e.kind==='sniper'){const seen=/* he turns round, so passing him is no escape */e.x>cam+10&&e.x<cam+W-10&&Math.abs(dx)<560;e.dir=this.aimRifle(e.rifle,e.x,e.feet-26,dt,{on:seen&&Math.abs(dx)>34,aim:1000,lock:420,wait:2100,speed:620});e.pic.setFlipX(e.dir<0);if(this.now<e.flash)e.pic.setTintFill(0xffffff);else e.pic.clearTint()}else if(e.kind==='rat'||e.kind==='squirrel')this.runBeast(e,dt,dx);
       else if(e.state==='hit'){this.setPic(e.pic,'sold_hit',e.dir,e.feet+2);if(e.t<=0)e.state='walk'}
       else if(e.state==='aim'){ // a clear pause before the shot, so it can be jumped
         this.setPic(e.pic,'sold_shoot',e.dir,e.feet+2);e.pic.setTint(Math.floor(this.now/80)%2&&e.t<350?0xffb0a0:0xffffff);
@@ -511,7 +511,7 @@ class Stage extends Phaser.Scene{
   pop(x,y,hurts){Snd.play('box');this.burst(x,y-14,0xff9a3c,12);const p=this.add.image(x,y+4,'boom').setOrigin(.5,1).setScale(.5).setDepth(6);this.time.delayedCall(130,()=>p.destroy());if(hurts)this.hurtBox(x-32,y-46,64,46)}
 
   // ---------------------------------------------------------- boss
-  bossRect(){return this.rect(this.boss.x,this.boss.feet,this.boss.kind.w,this.boss.kind.h)}
+  bossRect(){const o=this.boss;return this.rect(o.x,o.feet,o.w||o.kind.w,o.h||o.kind.h)}
   headRect(){const h=this.boss.head;return h&&this.rect(...h)} // a head that has come down can be shot and jumped on too
   startBoss(){
     this.bossOn=true;this.locked=true;this.hero.body.setVelocityX(0);const cam=this.cameras.main;cam.stopFollow();this.tweens.add({targets:cam,scrollX:WORLD-W,scrollY:0,duration:700});
@@ -527,11 +527,11 @@ class Stage extends Phaser.Scene{
   hurtBox(x,y,w,h){const b=this.hero.body;if(!this.dead&&b.right>x&&b.x<x+w&&b.bottom>y&&(this.duck?b.bottom-DUCK_H:b.y)<y+h)this.hurt(x+w/2)}
   shock(x){this.cameras.main.shake(260,.012);Snd.play('slam');this.burst(x,BASE,0xf2d592,30);for(const d of[-1,1])this.eshots.push({kind:'wave',vx:d*250,vy:0,pic:this.add.image(x+d*60,BASE+2,'wave').setOrigin(.5,1).setFlipX(d<0).setDepth(4)})}
   hitBoss(n){
-    const o=this.boss;if(!o.fighting)return;o.hp-=n;o.flash=this.now+60;Snd.play('hit');if(++this.bossHits%5===0)this.charge(1);
-    $('#boss .bar i').style.width=Math.max(0,o.hp/o.kind.hp*100)+'%';if(o.hp<=0)this.bossDown();
+    const o=this.boss;if(!o.fighting)return;o.hp-=n;o.flash=this.now+60;Snd.play('hit');if(++this.bossHits%5===0)this.charge(1);if(o.hp<=0&&o.kind.again?.(this,o)){$('#boss .bar i').style.width='100%';return}
+    $('#boss .bar i').style.width=Math.max(0,o.hp/(o.max||o.kind.hp)*100)+'%';if(o.hp<=0)this.bossDown();
   }
   updateBoss(dt,hero,hit){
-    const o=this.boss,b=this.hero.body,rage=o.hp<=o.kind.hp/2,wide=o.kind.air?95:0,lo=ARENA+138-wide,hi=WORLD-262+wide;o.t-=dt;
+    const o=this.boss,b=this.hero.body,rage=o.hp<=(o.max||o.kind.hp)/2,wide=o.kind.air?95:0,lo=ARENA+138-wide,hi=WORLD-262+wide;o.t-=dt;
     if(o.state==='drop'){o.v+=1500*dt/1000;o.feet+=o.kind.rises?-900*dt/1000:o.v*dt/1000;const land=BASE+2-(o.kind.air||0);if(o.kind.rises)this.burst(o.x+Phaser.Math.Between(-60,60),BASE,o.kind.color,2);if(o.kind.rises?o.feet<=land:o.feet>=land){o.feet=land;if(!o.kind.air){this.cameras.main.shake(350,.014);Snd.play('slam')}this.burst(o.x,BASE,0xf2d592,40);o.state='walk';o.t=900;o.fighting=true;this.locked=false;$('#boss').hidden=false;$('#boss .bar i').style.width='100%'}}
     else if(o.fighting)o.kind.think(this,o,dt,rage,lo,hi);
     if(o.state!=='down')o.x=Phaser.Math.Clamp(o.x,lo,hi);if(own('mon_idle'))this.drawOwnMonster(o);else o.kind.draw(this,o,dt);
@@ -539,8 +539,8 @@ class Stage extends Phaser.Scene{
     if(this.vilRifle&&o.state!=='down')this.aimRifle(this.vilRifle,WORLD-64,BASE-166,dt,{on:o.fighting&&(this.vilRifle.state==='lock'||['walk','rest','stuck'].includes(o.state)),aim:rage?600:750,lock:420,wait:rage?1500:1900,speed:640});
     for(const p of o.parts)if(this.now<o.flash)p.setTintFill(0xffffff);else if(o.warn&&o.state!=='down')p.setTint(0xff9a80);else if(rage&&o.state!=='down')p.setTint(0xffc0b0);else p.clearTint();
     if(o.state!=='down'&&this.villain.texture.key===art('vil_shout'))this.villain.y=BASE-108-(Math.floor(this.now/260)%6===0?4:0);
-    const low=o.head&&hit(hero,this.headRect());if(o.fighting&&!o.safe&&!this.dead&&(low||hit(hero,this.bossRect()))){
-      if(b.velocity.y>40&&b.bottom<o.feet-(low?o.head[3]:o.kind.h)+42){b.setVelocity(b.velocity.x+(this.hero.x<o.x?-160:160),-560);this.jumping=false;Snd.play('stomp');this.hitBoss(2)}else this.hurt(o.x)}
+    const low=o.head&&hit(hero,this.headRect());if(o.fighting&&!o.safe&&!(o.form&&!o.clear)/* the dragon does no harm while he rests, or until the hero has got away from him */&&!this.over&&!this.dead&&(low||hit(hero,this.bossRect()))){
+      if(b.velocity.y>40&&b.bottom<o.feet-(low?o.head[3]:o.h||o.kind.h)+42){b.setVelocity(b.velocity.x+(this.hero.x<o.x?-160:160),-560);this.jumping=false;Snd.play('stomp');this.hitBoss(2)}else this.hurt(o.x)}
   }
   // your monster pictures: the movement and attacks stay the same, only the drawing changes
   drawOwnMonster(o){

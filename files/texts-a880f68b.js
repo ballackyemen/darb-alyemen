@@ -39,7 +39,8 @@ window.TEXT={
 
   // الأزرار والشاشات - buttons and screens
   stage:'المرحلة', start:'ابدأ اللعب', next:'المرحلة التالية', soon:'المرحلة التالية قريبًا', again:'العب مرة أخرى',
-  family:'العائلة', prisoners:'الأسرى', prisonersThanks:'نحن أحرار! شكرًا يا بطل!', openJail:'افتح باب السجن وحرّر الأسرى!',
+  family:'العائلة', dragonName:'ماش تنين العاصفة', dragonStart:'ظننت أنك هزمته؟ الآن سيبتلع العاصفة ويصير تنينًا!', duck:'انحنِ!', jump:'اقفز!',
+  prisoners:'الأسرى', prisonersThanks:'نحن أحرار! شكرًا يا بطل!', openJail:'افتح باب السجن وحرّر الأسرى!',
   familyThanks:'شكرًا يا بطل! عادت الفرحة إلى مدينتنا!',
   cityFreed:'تحررت', won:'انتصرت!', coins:'العملات', kills:'الأعداء المهزومون', time:'الوقت',
   gameOver:'انتهت المحاولات', tryAgain:'حاول مرة أخرى', pause:'استراحة', resume:'متابعة', mute:'كتم الصوت', unmute:'تشغيل الصوت', restart:'من البداية',

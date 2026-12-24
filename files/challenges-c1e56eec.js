@@ -36,9 +36,9 @@ window.CHALLENGES={
       if(!st.textures.exists('sunray')){const t=st.textures.createCanvas('sunray',480,480),c=t.getContext();for(const[a,b,v]of[[.12,.24,.5],[.36,.43,.34],[.56,.74,.5],[.9,.98,.3],[1.12,1.3,.42]]){const g=c.createRadialGradient(0,0,20,0,0,470);g.addColorStop(0,`rgba(255,240,190,${v})`);g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,470,a,b);c.closePath();c.fill()}t.refresh();
         const q=st.textures.createCanvas('rainbow',600,310),k=q.getContext();['#ff5a4a','#ff9a3c','#ffe04a','#5ad05a','#4aa0f0','#8a6ae0'].forEach((col,i)=>{k.strokeStyle=col;k.lineWidth=9;k.beginPath();k.arc(300,310,292-i*9,Math.PI,0);k.stroke()});q.refresh()}
       w.rays=st.add.image(0,0,'sunray').setOrigin(0).setScrollFactor(0).setDepth(-7.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);w.bow=st.add.image(W/2,372,'rainbow').setOrigin(.5,1).setScrollFactor(0).setDepth(-9.85).setAlpha(0);
-      w.drops=Array.from({length:90},(_,i)=>({x:Math.random()*W,y:Math.random()*H,v:620+Math.random()*320,p:st.add.rectangle(0,0,2,12+i%3*5,0xbcd4f0).setScrollFactor(0).setDepth(i%3?5.4:-7.2).setVisible(false)}));w.pen=st.add.graphics().setDepth(5.5);w.marks=[0,1].map(()=>st.add.image(-99,0,'mark').setOrigin(.5,1).setDepth(6).setVisible(false))},
+      w.drops=Array.from({length:90},(_,i)=>({x:Math.random()*W,y:Math.random()*H,v:620+Math.random()*320,p:st.add.rectangle(0,0,2,12+i%3*5,0xbcd4f0).setScrollFactor(0).setDepth(i%3?5.4:-7.2).setVisible(false)}));w.pen=st.add.graphics().setDepth(5.5);w.marks=Array.from({length:14}).map(()=>st.add.image(-99,0,'mark').setOrigin(.5,1).setDepth(6).setVisible(false))},
     update(st,dt){
-      const w=st.weather,s=dt/1000,kind=st.over?'sun':w.list.filter(([a])=>st.hero.x>=a*TILE).at(-1)[1],[dark,rain]=CHALLENGES.weather.kinds[kind],near=(v,to)=>v+Math.max(-s*.5,Math.min(s*.5,to-v)),cam=st.cameras.main;
+      const w=st.weather,s=dt/1000,kind=st.over?'sun':w.force?w.force:w.list.filter(([a])=>st.hero.x>=a*TILE).at(-1)[1],[dark,rain]=CHALLENGES.weather.kinds[kind],near=(v,to)=>v+Math.max(-s*.5,Math.min(s*.5,to-v)),cam=st.cameras.main;
       w.dark=near(w.dark,dark);w.rain=near(w.rain,rain);w.kind=kind;w.back.setAlpha(w.dark*.4);w.front.setAlpha(w.dark*.17);w.rays.setAlpha(Math.max(0,1-w.dark*1.8)*(.5+.14*Math.sin(st.now*.0008)));w.bow.setAlpha(st.over?Math.min(.5,w.bow.alpha+s*.18):0);
       for(const p of st.scenery?.skies?.[1]||[])p.setAlpha(Math.min(1,w.dark*1.15));st.scenery?.mark?.setTint(Phaser.Display.Color.GetColor(255-w.dark*70,255-w.dark*58,255-w.dark*28));
       const slant=(st.push||0)*1.5-60,n=w.drops.length*w.rain,dx=cam.scrollX-(w.cam??cam.scrollX);w.cam=cam.scrollX;Snd.rain?.(w.rain);
@@ -47,10 +47,10 @@ window.CHALLENGES={
       w.flash.setAlpha(Math.max(0,w.flash.alpha-s*1.1));
       if(kind==='storm'&&!st.locked&&!st.bossOn&&!st.dead){if((w.next-=dt)<=0){w.next=1900+Math.random()*900;const x=st.hero.x+st.hero.body.velocity.x*(Math.random()<.6?.75:0)+(Math.random()-.5)*70;if(st.top(x-20)<H&&st.top(x+20)<H)w.bolts.push({x,y:st.top(x),t:900})}}else w.next=Math.max(w.next,900);
       w.pen.clear();w.bolts=w.bolts.filter(b=>{const was=b.t;b.t-=dt;
-        if(was>0&&b.t<=0){Snd.play('thunder');w.flash.setAlpha(.3);cam.shake(160,.006);st.burst(b.x,b.y,0xfff2a0,18);st.hurtBox(b.x-22,b.y-420,44,420);b.path=[];for(let y=b.y,x=b.x;y>cam.scrollY-20;y-=26){b.path.push([x,y]);x=b.x+(Math.random()-.5)*34}}
+        if(was>0&&b.t<=0){if(st.now-(w.boom||0)>90){w.boom=st.now;Snd.play('thunder');w.flash.setAlpha(.3);cam.shake(160,.006)}st.burst(b.x,b.y,0xfff2a0,18);if(!b.show)st.hurtBox(b.x-22,b.y-420,44,420);b.path=[];for(let y=b.y,x=b.x;y>cam.scrollY-20;y-=26){b.path.push([x,y]);x=b.x+(Math.random()-.5)*34}}
         if(b.path)for(const[wd,c]of[[9,0x8ab4ff],[4,0xffffff]]){w.pen.lineStyle(wd,c,Math.max(0,1+b.t/220));w.pen.beginPath();b.path.forEach(([x,y],i)=>i?w.pen.lineTo(x,y):w.pen.moveTo(x,y));w.pen.strokePath()}
         return b.t>-220});
-      w.marks.forEach((m,i)=>{const b=w.bolts.filter(b=>b.t>0)[i];m.setVisible(!!b&&Math.floor(st.now/70)%2===0);if(b)m.setPosition(b.x,b.y+3)});
+      w.marks.forEach((m,i)=>{const b=w.bolts.filter(b=>b.t>0&&!b.show)[i];m.setVisible(!!b&&Math.floor(st.now/70)%2===0);if(b)m.setPosition(b.x,b.y+3)});
     }},
 
   // fog: [from, to]

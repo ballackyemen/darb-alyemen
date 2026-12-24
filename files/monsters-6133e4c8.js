@@ -140,18 +140,76 @@ window.MONSTERS={
       for(const x of eyes){g.fillStyle(0xff3a2a,.45*k).fillCircle(x,ey,9);g.fillStyle(0xffd0b0,1).fillCircle(x,ey,3)}
     }},
 
-  // Mash: calls an army of rats and squirrels that bite
-  mash:{hp:140,w:66,h:150,color:0x5a6a9a,flees:true,
-    create(st,o){man(st,o,'mash')},
+  // Mash fights in two forms. First as a man: rats, squirrels, leaps, and lightning that he calls down on the hero.
+  // Beaten once, he draws the storm into himself and becomes a dragon: lightning in rows, a beam along the ground or at chest height, a crash from the sky, and balls of lightning. When angry, lightning keeps falling during everything else.
+  mash:{hp:90,w:66,h:150,color:0x9450d4,flees:true,
+    create(st,o){man(st,o,'mash');o.max=90},
+    bolt(st,x,t=850){const w=st.weather,C=Phaser.Math.Clamp;w?.bolts.push({x:C(x,ARENA+22,WORLD-142),y:BASE,t})},
+    // called by the engine when his health runs out: true = he is not beaten yet
+    again(st,o){
+      if(o.form)return false;Object.assign(o,{form:1,state:'morph',t:2700,hp:150,max:150,beat:0,safe:true,go:0,walk:false});if(st.weather){st.weather.force='storm';st.weather.bolts=[]}
+      for(const q of st.eshots)q.pic.destroy();st.eshots=[];for(const e of st.enemies)if(e.state!=='ko'&&e.x>ARENA-60)st.hitEnemy(e,99,1,true);o.mark.setVisible(false);say(X.villain,X.dragonStart,2600);Snd.play('thunder');return true},
     think(st,o,dt,rage,lo,hi){
+      if(o.form)return this.dragon(st,o,dt,rage,lo,hi);
       const beasts=k=>st.enemies.filter(e=>e.kind===k&&e.state!=='ko').length,call=(k,more)=>{st.addEnemy(k,o.x+o.dir*20);const e=st.enemies.at(-1);Object.assign(e,{feet:BASE+2,dir:o.dir,t:0,lo:Math.random()*4},more);st.burst(e.x,BASE-8,0xd8c8b8,6);Snd.play('squeak')};
       if(stroll(st,o,dt,rage,lo,hi))return;
-      if(o.state==='walk'){if(o.t<=0){pick(st,o,rage?['squirrels','rats','leap','rats']:['squirrels','rats','leap'],700);
+      if(o.state==='walk'){if(o.t<=0){pick(st,o,rage?['thunder','rats','leap','squirrels']:['thunder','squirrels','leap','rats'],700);
         if(o.state==='rats'){const n=rage?[2,3,2,3]:[2,1,3];o.due=[];let t=0;for(const c of n){for(let i=0;i<c;i++)o.due.push(t+=i?230:rage?760:950)}o.due=o.due.map(v=>v-o.due[0]);o.clock=-700}}}
+      else if(o.state==='thunder'){if(o.t<=0){const h=st.hero,n=o.shots++;this.bolt(st,h.x+h.body.velocity.x*(n%2?.7:0),820);Snd.play('beep');o.t=rage?430:560;if(o.shots>=(rage?6:4))rest(o,rage?1100:1400)}}
       else if(o.state==='rats'){o.clock+=dt;while(o.due.length&&o.clock>=o.due[0]){o.due.shift();call('rat',{speed:rage?255:215})}if(!o.due.length)rest(o,rage?900:1300)}
       else if(o.state==='squirrels'){if(o.t<=0){const n=Math.min(rage?2:1,3-beasts('squirrel'));if(o.shots<n){o.shots++;call('squirrel',{state:'walk',vy:-300,vx:o.dir*150,feet:BASE-10,t:420});o.t=480}else rest(o,rage?900:1300)}}
     },
-    draw(st,o,dt){drawMan(st,o,dt,'mash',['rats','squirrels'].includes(o.state))}},
+    change(st,o){ // the flash in which the man becomes the dragon
+      const im=(k,d)=>st.add.image(0,0,k).setDepth(d);o.pic.setVisible(false);o.far=im('drg_wingb0',3.85);o.tail=Array.from({length:9},(_,i)=>im('drg_seg',3.9).setScale(.8-i*.065));o.tip=im('drg_tail',3.88);o.body=im('drg_body',4).setOrigin(.5,1);
+      o.neck=Array.from({length:7},(_,i)=>im('drg_seg',4.05+i*.001).setScale(.96-i*.045));o.near=im('drg_wing0',4.1);o.skull=im('drg_head',4.15);o.g=st.add.graphics().setDepth(4.4);
+      o.parts=[o.far,...o.tail,o.tip,o.body,...o.neck,o.near,o.skull];o.w=128;o.h=112;o.vx=0;o.beam=null;o.hx=o.x+o.dir*130;o.hy=o.feet-120;
+      $('#boss span').textContent=X.dragonName;st.weather?.flash.setAlpha(.75);Snd.play('thunder');Snd.play('dragon');st.cameras.main.shake(700,.016);st.burst(o.x,BASE-70,0x7ff6ff,50);
+      this.gift(st,o)},
+    gift(st,o){for(const[k,d]of[['heart',-60],['coffee',60]])st.pickups.push({what:k,x:o.x,vy:-420,vx:(st.hero.x<o.x?-190:190)+d,pic:st.add.image(o.x,BASE-120,k).setDepth(6)})},
+    dragon(st,o,dt,rage,lo,hi){
+      const C=Phaser.Math.Clamp,s=dt/1000,h=st.hero.x,mid=(lo+hi)/2;let tx=o.x,ty=BASE-26+Math.sin(st.now*.003)*9,v=210,vy=260;o.safe=false;o.hot=o.open=false;o.beam=null;o.mark.setVisible(false);if(o.state==='rest')o.clear=false;else if(Math.abs(h-o.x)>96||(o.state==='slam'&&o.go===2))o.clear=true;
+      if(o.state==='morph'){o.safe=true;if(!o.go)o.feet=Math.min(BASE+2,o.feet+520*s);const k=2700-o.t;while(o.beat<4&&k>250+o.beat*420){const b=o.beat++;st.weather?.bolts.push({x:o.x+[0,-26,24,0][b],y:BASE-(b<3?120:0),t:1,show:true})}
+        if(k>1950&&!o.go){o.go=1;this.change(st,o)}if(o.go){o.open=true;ty=BASE-60}if(o.t<=0){o.state='walk';o.t=700;o.turn=0;o.go=0}if(!o.go&&o.state==='morph')return}
+      // angry: lightning also falls between his attacks, but never while the hero has to duck or run for his life
+      if(rage&&!['storm','morph','breath','slam'].includes(o.state)){o.sky=(o.sky??1500)-dt;if(o.sky<=0){o.sky=2100;this.bolt(st,h+st.hero.body.velocity.x*(Math.random()<.5?.7:0),900)}}
+      if(o.state==='walk'){const side=o.x>h?1:-1;o.dir=toward(st,o);tx=C(h+side*270,lo,hi);if(Math.abs(tx-h)<190)tx=h<mid?hi:lo;if(o.t<=0){if(rage&&!o.angry){o.angry=true;o.turn=0;Snd.play('dragon');st.cameras.main.shake(400,.01);this.gift(st,o)}pick(st,o,rage?['storm','slam','breath','balls','slam']:['balls','slam','storm','breath'],600);o.go=0;o.wave=0}}
+      else if(o.state==='storm'){ // he climbs to the clouds and lightning falls in rows; the next row falls where the gaps were
+        ty=BASE-128;tx=mid;v=320;o.open=true;o.dir=toward(st,o);
+        if(!o.go){o.hot=true;if(o.feet<BASE-110||o.t<-900){o.go=1;o.t=300;Snd.play('dragon');st.cameras.main.shake(300,.006)}}
+        else if(o.t<=0){if(o.wave<(rage?4:3)){const gap=136,off=ARENA+34+(o.wave%2)*gap/2;for(let x=off;x<WORLD-140;x+=gap)this.bolt(st,x,rage?880:1020);o.wave++;o.t=rage?980:1200;Snd.play('beep')}else rest(o,rage?1200:1600)}}
+      else if(o.state==='breath'){ // from one end, a beam of lightning: a line shows whether to duck or to jump
+        if(!o.go){tx=h>mid?lo:hi;v=430;ty=BASE-8;o.dir=tx===lo?1:-1;if(Math.abs(o.x-tx)<8||o.t<-1900){o.go=1;o.t=rage?620:800;o.high=o.lastHigh===undefined?true:Math.random()<.5;o.lastHigh=o.high;Snd.play('beep');if(!(o.told??=[])[+o.high]){o.told[+o.high]=1;toast(o.high?X.duck:X.jump,1100)}}}
+        else{ty=BASE-8;o.open=true;const y=o.high?BASE-74:BASE-17;
+          if(o.go===1){o.hot=true;o.beam=[y,0];if(o.t<=0){o.go=2;o.t=o.high?620:400;Snd.play('beam');Snd.play('thunder');st.cameras.main.shake(300,.007)}}
+          else{o.beam=[y,1];const x0=o.x+o.dir*150;st.hurtBox(o.dir>0?x0:ARENA,y-(o.high?20:12),o.dir>0?WORLD-x0:x0-ARENA,o.high?38:29);if(o.t<=0){if(++o.shots<(rage?3:2)){o.go=1;o.t=rage?520:680;o.high=!o.high;Snd.play('beep');if(!o.told[+o.high]){o.told[+o.high]=1;toast(o.high?X.duck:X.jump,1000)}}else rest(o,rage?1000:1400)}}}}
+      else if(o.state==='slam'){ // hangs above the hero, then falls on the mark; lightning answers on both sides
+        if(!o.go){o.go=1;o.t=rage?1050:1300;Snd.play('jump')}
+        if(o.go===1){ty=BASE-196;vy=620;v=420;if(o.t>560)o.mx=C(h,lo,hi-32);tx=o.mx;o.hot=true;o.mark.setVisible(Math.floor(st.now/70)%2===0).x=o.mx;if(o.t<=0){o.go=2;o.x=o.mx;o.vx=0}}
+        else{o.feet+=1150*s;ty=o.feet;tx=o.x;o.open=true;if(o.feet>=BASE+2){o.feet=BASE+2;st.shock(o.x);for(const q of st.eshots.slice(-2)){q.pic.x=o.x+Math.sign(q.vx)*8;q.vx*=.85}for(const d of[-1,1])for(const k of rage?[210,340]:[])if(o.x+d*k>ARENA+10&&o.x+d*k<WORLD-140)this.bolt(st,o.x+d*k,620);rest(o,rage?1300:1800)}}}
+      else if(o.state==='balls'){o.dir=toward(st,o);o.open=true;o.hot=!o.shots;tx=o.x;if(o.t<=0){const b=st.hero.body,x=o.hx+o.dir*58,y=o.hy+16,a=Math.atan2(b.center.y-y,b.center.x-x)+[0,.2,-.2,.1,-.1,0][o.shots],q=rage?290:245;st.eshots.push({soft:0x7ff6ff,vx:Math.cos(a)*q,vy:Math.sin(a)*q,pic:st.add.image(x,y,'drg_orb').setDepth(5)});Snd.play('zap');o.t=rage?330:460;if(++o.shots>=(rage?6:4))rest(o,rage?900:1200)}}
+      else if(o.state==='rest'){ty=BASE+2;vy=420;if(o.t<=0){o.state='walk';o.t=rage?500:900}}
+      const want=C((tx-o.x)*3.2,-v,v);o.vx+=(want-o.vx)*Math.min(1,dt/140);if(!(o.state==='slam'&&o.go===2)){o.x+=o.vx*s;o.feet+=C((ty-o.feet)*5,-vy,vy)*s}
+    },
+    draw(st,o,dt){
+      const t=st.now,down=o.state==='down';if(!o.body){drawMan(st,o,dt,'mash',['rats','squirrels','thunder','morph'].includes(o.state));if(o.state==='morph')st.burst(o.x+(Math.random()-.5)*70,o.feet-Math.random()*140,0x7ff6ff,1);return}
+      if(down&&(o.gone||o.t<-1150)){ // the storm leaves him and he is only a man again
+        if(!o.gone){o.gone=true;for(const p of o.parts)p.destroy();o.g.destroy();o.parts=[o.pic];o.pic.setVisible(true);o.feet=BASE+2;st.weather?.flash.setAlpha(.6);Snd.play('thunder');st.burst(o.x,BASE-70,0x7ff6ff,50)}
+        drawMan(st,o,dt,'mash',false);return}
+      if(down){o.feet+=(BASE+2-o.feet)*Math.min(1,dt/160);o.mark.setVisible(false);o.beam=null;if(Math.random()<.3)st.burst(o.x+(Math.random()-.5)*180,o.feet-Math.random()*130,0x7ff6ff,4)}
+      const f=o.dir,tired=o.state==='rest'&&o.feet>BASE-12,j=down||o.hot?Math.sin(t*.09)*2:0,x=o.x+j,y=o.feet,beat=tired||down?2:[0,1,2,3,2,1][Math.floor(t/(o.state==='slam'?70:105))%6],bob=tired?0:[-3,0,3,5][beat];
+      let hx=x+f*132,hy=y-128+Math.sin(t*.0031)*7;if(o.beam){hx=x+f*138;hy=o.beam[0]-10}else if(tired||down){hx=x+f*138;hy=y-56+Math.sin(t*.005)*4}else if(o.state==='storm'){hx=x+f*112;hy=y-128}else if(o.state==='slam'){hx=x+f*122;hy=y-60}
+      const k=Math.min(1,dt/95);o.hx+=(hx-o.hx)*k+(o.vx||0)*dt/1000;o.hy+=(hy-o.hy)*k;
+      const curve=(list,x0,y0,cx,cy,x1,y1,wave)=>list.forEach((p,i)=>{const n=list.length,at=q=>{const w=Math.sin(t*.005-q*4)*wave*q;return[(1-q)**2*x0+2*(1-q)*q*cx+q*q*x1,(1-q)**2*y0+2*(1-q)*q*cy+q*q*y1+w]},q=(i+.5)/n,[a,b]=at(q),[c,d]=at(q+.05),r=Math.atan2(d-b,c-a);p.setPosition(Math.round(a),Math.round(b)).setFlipX(c<a).setRotation(c<a?r+Math.PI:r)});
+      curve(o.neck,x+f*52,y-66+bob,x+f*98,y-62+bob,o.hx-f*26,o.hy+12,0);const ex=x-f*(tired?196:178),ey=y-(tired||down?16:74);curve(o.tail,x-f*58,y-58+bob,x-f*122,y-(tired?20:18),ex,ey,tired?3:16);
+      const last=o.tail.at(-1),w=Math.sin(t*.005-4)*(tired?3:16);o.tip.setPosition(Math.round(ex-f*14),Math.round(ey+w-2)).setFlipX(f<0).setScale(.62).setAngle(f*(tired?0:14));
+      o.body.setFlipX(f<0).setPosition(Math.round(x),Math.round(y+bob));o.skull.setTexture(o.open||down?'drg_bite':'drg_head').setFlipX(f<0).setOrigin(f>0?.33:.67,.52).setPosition(Math.round(o.hx+j),Math.round(o.hy)).setAngle(o.state==='storm'?-f*16:tired?f*8:0);
+      for(const[p,n,dx]of[[o.far,'drg_wingb',26],[o.near,'drg_wing',2]])p.setTexture(n+beat).setFlipX(f<0).setOrigin(f>0?225/340:115/340,215/330).setScale(.78).setPosition(Math.round(x+f*dx),Math.round(y-86+bob)); 
+      for(const p of o.parts)p.setVisible(true);o.warn=o.hot&&Math.floor(t/80)%2;
+      const g=o.g.clear(),zig=(x0,y0,x1,y1,n,r,wd,c,al)=>{g.lineStyle(wd,c,al).beginPath().moveTo(x0,y0);for(let i=1;i<n;i++)g.lineTo(x0+(x1-x0)*i/n+(Math.random()-.5)*r,y0+(y1-y0)*i/n+(Math.random()-.5)*r);g.lineTo(x1,y1).strokePath()};
+      if(o.beam){const mx=o.hx+f*64,my=o.beam[0],end=f>0?WORLD:ARENA-10;if(!o.beam[1]){if(o.t<360||Math.floor(t/60)%2)g.lineStyle(3,0xff4a3a,.9).lineBetween(mx,my,end,my);g.fillStyle(0x7ff6ff,.5).fillCircle(mx,my,8+Math.random()*9);g.fillStyle(0xffffff,.9).fillCircle(mx,my,5)}
+        else{const q=o.high?34:24;g.lineStyle(q,0x3c78ff,.35).lineBetween(mx,my,end,my);g.lineStyle(q*.5,0x7ff6ff,.75).lineBetween(mx,my,end,my);g.lineStyle(q*.2,0xffffff,1).lineBetween(mx,my,end,my);for(let i=0;i<2;i++)zig(mx,my,end,my,16,q*1.3,2,0xd8fbff,.9)}}
+      if(!tired&&Math.random()<.35){const a=Math.random()*6.28,X0=x+Math.cos(a)*90,Y0=y-70+Math.sin(a)*50;zig(X0,Y0,X0+Math.cos(a)*46,Y0+Math.sin(a)*36,4,18,2,0x9ff8ff,.9)} // sparks run over him
+    }},
 
   // the giant mountain baboon: throws boulders, gallops from end to end, and its roar brings wind and falling rocks; when angry it calls two young ones
   baboon:{hp:86,w:132,h:100,color:0xb0a89e,flees:true,

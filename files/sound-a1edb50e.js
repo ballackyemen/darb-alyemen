@@ -26,6 +26,7 @@ window.Snd=(()=>{
     coin:()=>{const t=ac.currentTime;tone(988,988,.07,'square',.09,t);tone(1319,1319,.2,'square',.09,t+.07)},
     box:()=>{noise(.12,.2,900);tone(180,360,.12,'triangle',.25)},stomp:()=>tone(300,70,.15,'square',.18),hit:()=>tone(200,120,.06,'square',.1),
     hurt:()=>tone(420,80,.35,'sawtooth',.17),power:()=>[0,4,7,12].forEach((n,i)=>tone(hz(64+n),hz(64+n),.14,'square',.13,ac.currentTime+i*.07)),
+    dragon:()=>{const t=ac.currentTime;noise(1.2,.4,520);tone(210,48,1.1,'sawtooth',.22,t);tone(140,38,1.2,'square',.1,t+.08)},
     thunder:()=>{noise(1.3,.5,420);noise(.16,.3,3800)},
     hiss:()=>{noise(.42,.13,5200);noise(.2,.08,7600)},
     creak:()=>{const t=ac.currentTime;tone(150,95,.35,'sawtooth',.12,t);tone(240,130,.3,'square',.05,t+.08);noise(.3,.1,900)},
