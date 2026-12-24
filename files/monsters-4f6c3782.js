@@ -141,7 +141,7 @@ window.MONSTERS={
     }},
 
   // Mash: calls an army of rats and squirrels that bite
-  mash:{hp:160,w:66,h:150,color:0x5a6a9a,flees:true,
+  mash:{hp:140,w:66,h:150,color:0x5a6a9a,flees:true,
     create(st,o){man(st,o,'mash')},
     think(st,o,dt,rage,lo,hi){
       const beasts=k=>st.enemies.filter(e=>e.kind===k&&e.state!=='ko').length,call=(k,more)=>{st.addEnemy(k,o.x+o.dir*20);const e=st.enemies.at(-1);Object.assign(e,{feet:BASE+2,dir:o.dir,t:0,lo:Math.random()*4},more);st.burst(e.x,BASE-8,0xd8c8b8,6);Snd.play('squeak')};
@@ -217,7 +217,7 @@ window.MONSTERS={
     }},
 
   // the giant mountain snake: rises out of the ground, lunges at a marked spot, spits venom, thrusts its tail up through the ground and burrows under the hero; when angry it calls two vipers
-  snake:{hp:124,w:112,h:150,color:0xdc5636,rises:true,
+  snake:{hp:110,w:112,h:150,color:0xdc5636,rises:true,
     create(st,o){const im=(k,d)=>st.add.image(0,0,k).setDepth(d);
       o.spikes=[];o.tails=Array.from({length:6},()=>im('snk_tail',1.5).setOrigin(.5,1).setVisible(false));o.marks=Array.from({length:6},()=>im('mark',6).setOrigin(.5,1).setVisible(false));
       o.coil=im('snk_coil',4).setOrigin(.5,1);o.body=Array.from({length:26},()=>im('snk_body',4));o.skull=im('snk_head',4.1).setOrigin(.32,.52);o.parts=[o.coil,...o.body,o.skull];o.hx=o.x;o.hy=BASE+100;o.mx=0},

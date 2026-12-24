@@ -27,6 +27,32 @@ window.CHALLENGES={
       for(const s of st.streaks){const show=!!w&&(force>.1||(hint&&s.sp>1.15));if(show&&!s.visible)s.setPosition(cam.scrollX+Math.random()*W,cam.scrollY+60+Math.random()*320);s.setVisible(show).setAlpha(force>.1?.75:.4);if(show){s.x+=Math.sign(w.push)*s.sp*(force>.1?700:260)*dt/1000;if(s.x>cam.scrollX+W+6)s.x=cam.scrollX-30;if(s.x<cam.scrollX-34)s.x=cam.scrollX+W}}
     }},
 
+  // weather: [from, kind] - sun, cloud, rain or storm, changing slowly as he walks on. In a storm lightning strikes marked spots near him. The sun and a rainbow come out when the city is free.
+  weather:{
+    kinds:{sun:[0,0],cloud:[.55,0],rain:[.8,.65],storm:[1,1]}, // how dark, how much rain
+    create(st,list){
+      const box=(c,z)=>st.add.rectangle(0,0,W,H,c).setOrigin(0).setScrollFactor(0).setDepth(z).setAlpha(0),w=st.weather={list,dark:0,rain:0,wet:0,next:1500,bolts:[]},first=list.filter(([a])=>st.hero.x>=a*TILE).at(-1)[1];[w.dark,w.rain]=this.kinds[first];
+      w.back=box(0x18233f,-7.4);w.front=box(0x22305a,4.55);w.flash=box(0xe8f0ff,5.6);
+      if(!st.textures.exists('sunray')){const t=st.textures.createCanvas('sunray',480,480),c=t.getContext();for(const[a,b,v]of[[.12,.24,.5],[.36,.43,.34],[.56,.74,.5],[.9,.98,.3],[1.12,1.3,.42]]){const g=c.createRadialGradient(0,0,20,0,0,470);g.addColorStop(0,`rgba(255,240,190,${v})`);g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,470,a,b);c.closePath();c.fill()}t.refresh();
+        const q=st.textures.createCanvas('rainbow',600,310),k=q.getContext();['#ff5a4a','#ff9a3c','#ffe04a','#5ad05a','#4aa0f0','#8a6ae0'].forEach((col,i)=>{k.strokeStyle=col;k.lineWidth=9;k.beginPath();k.arc(300,310,292-i*9,Math.PI,0);k.stroke()});q.refresh()}
+      w.rays=st.add.image(0,0,'sunray').setOrigin(0).setScrollFactor(0).setDepth(-7.3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);w.bow=st.add.image(W/2,372,'rainbow').setOrigin(.5,1).setScrollFactor(0).setDepth(-9.85).setAlpha(0);
+      w.drops=Array.from({length:90},(_,i)=>({x:Math.random()*W,y:Math.random()*H,v:620+Math.random()*320,p:st.add.rectangle(0,0,2,12+i%3*5,0xbcd4f0).setScrollFactor(0).setDepth(i%3?5.4:-7.2).setVisible(false)}));w.pen=st.add.graphics().setDepth(5.5);w.marks=[0,1].map(()=>st.add.image(-99,0,'mark').setOrigin(.5,1).setDepth(6).setVisible(false))},
+    update(st,dt){
+      const w=st.weather,s=dt/1000,kind=st.over?'sun':w.list.filter(([a])=>st.hero.x>=a*TILE).at(-1)[1],[dark,rain]=CHALLENGES.weather.kinds[kind],near=(v,to)=>v+Math.max(-s*.5,Math.min(s*.5,to-v)),cam=st.cameras.main;
+      w.dark=near(w.dark,dark);w.rain=near(w.rain,rain);w.kind=kind;w.back.setAlpha(w.dark*.4);w.front.setAlpha(w.dark*.17);w.rays.setAlpha(Math.max(0,1-w.dark*1.8)*(.5+.14*Math.sin(st.now*.0008)));w.bow.setAlpha(st.over?Math.min(.5,w.bow.alpha+s*.18):0);
+      for(const p of st.scenery?.skies?.[1]||[])p.setAlpha(Math.min(1,w.dark*1.15));st.scenery?.mark?.setTint(Phaser.Display.Color.GetColor(255-w.dark*70,255-w.dark*58,255-w.dark*28));
+      const slant=(st.push||0)*1.5-60,n=w.drops.length*w.rain,dx=cam.scrollX-(w.cam??cam.scrollX);w.cam=cam.scrollX;Snd.rain?.(w.rain);
+      w.drops.forEach((d,i)=>{d.p.setVisible(i<n);if(i>=n)return;d.y+=d.v*s;d.x+=slant*s-dx*.6;if(d.y>H){d.y=-20;d.x=Math.random()*W}d.x=(d.x+W)%W;d.p.setPosition(Math.round(d.x),Math.round(d.y)).setAngle(-Math.atan2(slant,d.v)*57.3).setAlpha(.55)});
+      if((w.wet-=dt*w.rain)<0){w.wet=70;const x=cam.scrollX+Math.random()*W,y=st.top(x);if(y<H)st.burst(x,y,0xbcd4f0,2)} // drops on the roofs
+      w.flash.setAlpha(Math.max(0,w.flash.alpha-s*1.1));
+      if(kind==='storm'&&!st.locked&&!st.bossOn&&!st.dead){if((w.next-=dt)<=0){w.next=1900+Math.random()*900;const x=st.hero.x+st.hero.body.velocity.x*(Math.random()<.6?.75:0)+(Math.random()-.5)*70;if(st.top(x-20)<H&&st.top(x+20)<H)w.bolts.push({x,y:st.top(x),t:900})}}else w.next=Math.max(w.next,900);
+      w.pen.clear();w.bolts=w.bolts.filter(b=>{const was=b.t;b.t-=dt;
+        if(was>0&&b.t<=0){Snd.play('thunder');w.flash.setAlpha(.3);cam.shake(160,.006);st.burst(b.x,b.y,0xfff2a0,18);st.hurtBox(b.x-22,b.y-420,44,420);b.path=[];for(let y=b.y,x=b.x;y>cam.scrollY-20;y-=26){b.path.push([x,y]);x=b.x+(Math.random()-.5)*34}}
+        if(b.path)for(const[wd,c]of[[9,0x8ab4ff],[4,0xffffff]]){w.pen.lineStyle(wd,c,Math.max(0,1+b.t/220));w.pen.beginPath();b.path.forEach(([x,y],i)=>i?w.pen.lineTo(x,y):w.pen.moveTo(x,y));w.pen.strokePath()}
+        return b.t>-220});
+      w.marks.forEach((m,i)=>{const b=w.bolts.filter(b=>b.t>0)[i];m.setVisible(!!b&&Math.floor(st.now/70)%2===0);if(b)m.setPosition(b.x,b.y+3)});
+    }},
+
   // fog: [from, to]
   fog:{
     create(st,list){st.fogs=list.map(([a,b])=>[a*TILE,b*TILE]);st.fogPics=[0,1,2,3].map(()=>st.add.image(0,0,'fog').setOrigin(0).setScrollFactor(0).setDepth(4.6).setAlpha(0));st.fogA=0},
@@ -77,7 +103,7 @@ window.CHALLENGES={
 
   // blinkers: [x, top, width, ms solid, ms gone, start offset ms]
   blinkers:{
-    create(st,list){st.blinkers=list.map(([x,y,w,on,off,ph])=>{const z=st.zone(x*TILE,y,w*TILE,14,st.planks),c=z.body.checkCollision;c.down=c.left=c.right=false;return Object.assign(z,{y0:y,w:w*TILE,msOn:on,msOff:off,ph,pics:st.board(x*TILE,y,w,'blink')})})},
+    create(st,list){st.blinkers=list.map(([x,y,w,on,off,ph])=>{const z=st.zone(x*TILE,y,w*TILE,14,st.planks),c=z.body.checkCollision;c.down=c.left=c.right=false;return Object.assign(z,{y0:y,w:w*TILE,msOn:on,msOff:off,ph,pics:st.board(x*TILE,y,w,L.theme.rug||'blink')})})},
     update(st){for(const z of st.blinkers){const t=(st.now+z.ph)%(z.msOn+z.msOff),solid=t<z.msOn,left=z.msOn-t;z.solid=solid;z.left=left;z.body.enable=solid;for(const p of z.pics)p.setAlpha(solid?(left<600&&Math.floor(st.now/80)%2?.45:1):.12)}}},
 };
 })();

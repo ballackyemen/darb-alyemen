@@ -17,11 +17,16 @@ window.Snd=(()=>{
     if(!nb){nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}
     const s=ac.createBufferSource(),g=ac.createGain(),q=ac.createBiquadFilter();s.buffer=nb;q.type='lowpass';q.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(g).connect(to);s.start(t);s.stop(t+d);
   }
+  // rain: one soft, endless hiss whose loudness follows the weather
+  let wet,wetAt=-1;
+  let rainAt=0;setInterval(()=>{if(wetAt>0&&performance.now()-rainAt>500)rain(0,true)},300); // silent as soon as the game is paused
+  function rain(v,quiet){if(!quiet)rainAt=performance.now();if(!ac||Math.abs(v-wetAt)<.02&&!(v===0&&wetAt))return;wetAt=v;if(!wet){if(!v)return;noise(.01,.001);const s=ac.createBufferSource(),q=ac.createBiquadFilter();wet=ac.createGain();wet.gain.value=0;s.buffer=nb;s.loop=true;q.type='bandpass';q.frequency.value=2600;q.Q.value=.4;s.connect(q).connect(wet).connect(out);s.start()}wet.gain.setTargetAtTime(v*.13,ac.currentTime,.25)}
   const fx={
     jump:()=>tone(240,560,.16,'square',.12),shoot:()=>{noise(.09,.22,2600);tone(320,90,.07,'square',.1)},eshoot:()=>{noise(.12,.13,1200)},
     coin:()=>{const t=ac.currentTime;tone(988,988,.07,'square',.09,t);tone(1319,1319,.2,'square',.09,t+.07)},
     box:()=>{noise(.12,.2,900);tone(180,360,.12,'triangle',.25)},stomp:()=>tone(300,70,.15,'square',.18),hit:()=>tone(200,120,.06,'square',.1),
     hurt:()=>tone(420,80,.35,'sawtooth',.17),power:()=>[0,4,7,12].forEach((n,i)=>tone(hz(64+n),hz(64+n),.14,'square',.13,ac.currentTime+i*.07)),
+    thunder:()=>{noise(1.3,.5,420);noise(.16,.3,3800)},
     hiss:()=>{noise(.42,.13,5200);noise(.2,.08,7600)},
     creak:()=>{const t=ac.currentTime;tone(150,95,.35,'sawtooth',.12,t);tone(240,130,.3,'square',.05,t+.08);noise(.3,.1,900)},
     horn:()=>{const t=ac.currentTime;for(const d of[0,.26])for(const f of[392,494])tone(f,f,.2,'sawtooth',.09,t+d)},rev:()=>{tone(55,210,.6,'sawtooth',.18);noise(.5,.08,700)},
@@ -56,7 +61,7 @@ window.Snd=(()=>{
   }
   function halt(){if(src){spot[now]=ac.currentTime-src.t0;src.stop();src=null}now=''}
   const pickSong=isBoss=>{const c=typeof stageNo==='number'?stageNo+1:1,m=own();return(isBoss?[`c${c}b`,'c0b',`c${c}`,'c0']:[`c${c}`,'c0']).find(k=>m[k])};
-  return{init(){const first=!ac;init();if(first&&want)song(want)},
+  return{rain,init(){const first=!ac;init();if(first&&want)song(want)},
     menu(){if(own().title)song('title')},restart(){for(const k in spot)delete spot[k]},get track(){return now},play:n=>{if(ac&&!muted)fx[n]()},
     music(on,isBoss=false){boss=isBoss;clearInterval(timer);const mine=on&&pickSong(isBoss);song(mine||'');if(on&&ac&&!mine){next=ac.currentTime+.05;timer=setInterval(tick,60)}},
     toggle(){muted=!muted;if(out)out.gain.value=muted?0:.5;try{localStorage.setItem('yemen.mute',muted?'1':'0')}catch{}return muted},get muted(){return muted}};

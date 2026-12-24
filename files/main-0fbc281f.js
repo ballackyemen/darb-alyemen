@@ -226,7 +226,7 @@ class Stage extends Phaser.Scene{
     this.shots=[];this.eshots=[];this.vilRifle=null;this.jail=null;if(L.prison)JAIL.make(this);
     this.ring=this.add.image(0,0,'ring').setDepth(6).setVisible(false);this.friend=null;
     this.dust=this.add.particles(0,0,'dot',{speed:{min:40,max:190},lifespan:{min:250,max:600},gravityY:500,scale:{start:1.5,end:.5},emitting:false}).setDepth(7);
-    for(const k of['ropes','winds','fogs','boats','fishes','rockZones','gates','cannons','springs','blinkers'])this[k]=null; // nothing left over from the last stage
+    for(const k of['ropes','winds','fogs','boats','fishes','rockZones','gates','cannons','springs','blinkers','weather'])this[k]=null;Snd.rain(0); // nothing left over from the last stage
     this.systems=Object.keys(CHALLENGES).filter(k=>L[k]).map(k=>{CHALLENGES[k].create(this,L[k]);return CHALLENGES[k]});
     this.cameras.main.startFollow(this.hero,true,.14,.1,-90,BASE-41-H/2);this.cameras.main.scrollX=Phaser.Math.Clamp(sx-W/2,0,WORLD-W);this.cameras.main.scrollY=Math.min(0,this.top(sx)-BASE);
   }
@@ -360,6 +360,7 @@ class Stage extends Phaser.Scene{
     this.invUntil=this.now+1400;this.stunUntil=this.now+200;this.hero.body.setVelocity(this.hero.x<fromX?-230:230,-260);this.jumping=false;
   }
   die(){
+    if(run.cp>=L.checkpoints.length-1)L.boxes.forEach(([x],i)=>{if(x>L.checkpoints.at(-1))run.taken.delete('b'+i)}); // a new try at the monster gets the boxes before it again
     if(this.dead)return;this.dead=true;this.hearts=0;run.lives--;Save.write();Snd.music(false);Snd.play('lose');const b=this.hero.body;b.checkCollision.none=true;b.setCollideWorldBounds(false);b.setVelocity(0,-520);
     this.flash.setVisible(false);this.setPic(this.pic,'hero_jump',this.facing);this.pic.setAlpha(1);this.cameras.main.stopFollow();
     this.time.delayedCall(1300,()=>$('#fade').classList.add('on'));
