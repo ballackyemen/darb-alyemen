@@ -211,7 +211,7 @@ class Stage extends Phaser.Scene{
     L.boxes.forEach(([x,what],i)=>{const y=this.top(x*T+24)-184,z=zone(x*T,y,T,T,this.solids);z.pic=this.add.image(x*T+24,y+24,'box').setDepth(3);z.what=what;z.id='b'+i;if(run.taken.has(z.id)){z.used=true;z.pic.setTexture('box_used')}this.boxes.push(z)});
     L.coins.forEach(([x,h,n,arc],j)=>{for(let i=0;i<n;i++){const id=`c${j}_${i}`;if(run.taken.has(id))continue;const lift=arc?Math.sin((i+.5)/n*Math.PI)*70:0;this.coins.push(Object.assign(this.add.image((x+i*.9)*T+12,BASE-h-lift,'coin0').setDepth(3),{id}))}});
     this.flags=L.checkpoints.map((x,i)=>Object.assign(this.add.image(x*T,this.top(x*T)+2,run.cp>=i?'flag1':'flag0').setOrigin(.1,1).setDepth(1),{done:run.cp>=i}));
-    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);for(const x of L.monkeys||[])this.addEnemy('monkey',x*T);for(const x of L.cars||[])this.addEnemy('car',x*T);if(!land)for(const[x,k]of L.snipers||[])this.addSniper(x*T,k);
+    for(const x of L.crabs)this.addEnemy('crab',x*T);for(const x of L.soldiers)this.addEnemy('soldier',x*T);for(const x of L.birds||[])this.addEnemy('bird',x*T);for(const x of L.drones||[])this.addEnemy('drone',x*T);for(const x of L.monkeys||[])this.addEnemy('monkey',x*T);for(const x of L.cars||[])this.addEnemy('car',x*T);for(const x of L.vipers||[])this.addEnemy('viper',x*T);if(!land)for(const[x,k]of L.snipers||[])this.addSniper(x*T,k);
     // villain waits on his rock at the far end
     if(L.finish)this.goal=this.add.image(L.finish*T,this.top(L.finish*T)+2,'flag0').setOrigin(.1,1).setDepth(1);
     this.add.image(WORLD+6,BASE+4,theme.cliff).setOrigin(1,1).setDepth(1);this.villain=this.add.image(WORLD-62,BASE-108,'vil_shout').setDepth(2);this.setPic(this.villain,'vil_shout',-1);this.villain.setVisible(false);
@@ -223,7 +223,7 @@ class Stage extends Phaser.Scene{
     const solid=()=>this.now>=this.dropUntil; // holding down lets go of a platform
     this.physics.add.collider(this.hero,this.planks,(h,z)=>{if(z.crumble&&!z.fallAt&&h.body.touching.down)z.fallAt=this.now+z.delay},solid);
     this.physics.add.collider(this.hero,this.movers,null,solid);this.duckPic=duckPicture(this);
-    this.shots=[];this.eshots=[];this.vilRifle=null;
+    this.shots=[];this.eshots=[];this.vilRifle=null;this.jail=null;if(L.prison)JAIL.make(this);
     this.ring=this.add.image(0,0,'ring').setDepth(6).setVisible(false);this.friend=null;
     this.dust=this.add.particles(0,0,'dot',{speed:{min:40,max:190},lifespan:{min:250,max:600},gravityY:500,scale:{start:1.5,end:.5},emitting:false}).setDepth(7);
     for(const k of['ropes','winds','fogs','boats','fishes','rockZones','gates','cannons','springs','blinkers'])this[k]=null; // nothing left over from the last stage
@@ -245,10 +245,11 @@ class Stage extends Phaser.Scene{
     }
   }
   addEnemy(kind,x){
-    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'},rat:{hp:1,r:0,w:54,h:32,pic:'rat0'},squirrel:{hp:2,r:0,w:46,h:42,pic:'squirrel0'},monkey:{hp:2,r:30,w:56,h:42,pic:'monkey0'},car:{hp:8,r:96,w:160,h:70,pic:'car0'}}[kind];
+    const seg=L.ground.find(([a,b])=>x>=a*T&&x<b*T)||[x/T-4,x/T+4,0],c=Phaser.Math.Clamp,k={crab:{hp:1,r:26,w:44,h:34,pic:'crab0'},soldier:{hp:3,r:24,w:40,h:80,pic:'sold_walk0'},bird:{hp:1,r:-200,w:46,h:30,pic:'bird0'},drone:{hp:2,r:-200,w:72,h:34,pic:'drone0'},rat:{hp:1,r:0,w:54,h:32,pic:'rat0'},squirrel:{hp:2,r:0,w:46,h:42,pic:'squirrel0'},monkey:{hp:2,r:30,w:56,h:42,pic:'monkey0'},car:{hp:8,r:96,w:160,h:70,pic:'car0'},viper:{hp:1,r:36,w:62,h:42,pic:'viper0'}}[kind];
     const e={kind,x,feet:BASE-seg[2]*T,dir:-1,hp:k.hp,lo:c(x-170,seg[0]*T+k.r,seg[1]*T-k.r),hi:c(x+130,seg[0]*T+k.r,seg[1]*T-k.r),state:'walk',t:0,cool:700,w:k.w,h:k.h};
     if(kind==='bird'){e.home=e.feet=e.feet-135;e.lo=x-150;e.hi=x+150}
     if(kind==='drone'){e.floor=e.feet;e.home=e.feet=e.feet-128;e.lo=x-140;e.hi=x+140;e.vx=0;e.cool=300}
+    if(kind==='viper')Object.assign(e,{a:seg[0]*T+36,b:seg[1]*T-36});
     if(kind==='monkey')Object.assign(e,{feet:e.feet+2,a:seg[0]*T+30,b:seg[1]*T-30});
     if(kind==='car')Object.assign(e,{feet:e.feet+2,a:seg[0]*T+k.r,b:seg[1]*T-k.r,lo:Math.max(seg[0]*T+k.r,x-190),hi:Math.min(seg[1]*T-k.r,x+190),turn:0,v:0});
     e.pic=this.add.image(x,e.feet+2,k.pic).setDepth(4);if(kind!=='soldier')e.pic.setOrigin(.5,1);this.enemies.push(e);
@@ -283,7 +284,7 @@ class Stage extends Phaser.Scene{
     this.updateSupport(dt);this.updateShots(dt,hero,hit);
     if(!this.dead){this.updateItems(dt,hero,hit);this.updateEnemies(dt,hero,hit)}
     if(this.bossOn)this.updateBoss(dt,hero,hit);else if(L.finish){if(this.hero.x>L.finish*T&&!this.over&&!this.dead)this.finishPractice()}else if(this.hero.x>ARENA+150&&!this.dead)this.startBoss();
-    if(this.party)PARTY.update(this,dt);
+    if(this.jail)JAIL.update(this,dt);if(this.party)PARTY.update(this,dt);
     moveBackdrop(this,this.cameras.main.scrollX,dt);DEPTH.sway(this,dt);
     const f=Math.floor(this.now/420)%2;for(const w of this.water)if(L.gap==='water'&&w.f!==f){w.f=f;w.setTexture((own('water0')?'water':L.theme.water||'water')+f)}
     hud(this);
@@ -372,7 +373,7 @@ class Stage extends Phaser.Scene{
       const thin=new Phaser.Geom.Rectangle(s.pic.x-7,s.pic.y-3,14,6);
       let gone=s.pic.x<cam-20||s.pic.x>cam+W+20||s.pic.y>this.top(s.pic.x)||this.boxes.some(b=>hit(thin,b.getBounds()));
       if(!gone)for(const e of this.enemies)if(e.state!=='ko'&&hit(r,this.rect(e.x,e.feet,e.w,e.h))){gone=true;this.hitEnemy(e,s.dmg,s.dir);break}
-      if(!gone&&this.boss?.fighting&&!this.boss.safe&&hit(r,this.bossRect())){gone=true;this.hitBoss(s.dmg)}
+      if(!gone&&this.boss?.fighting&&!this.boss.safe&&(hit(r,this.bossRect())||(this.boss.head&&hit(r,this.headRect())))){gone=true;this.hitBoss(s.dmg)}
       if(!gone)for(const q of this.eshots)if(q.soft&&!q.dead&&hit(r,q.pic.getBounds())){q.dead=gone=true;this.burst(q.pic.x,q.pic.y,q.soft,8)}
       if(gone){this.burst(s.pic.x,s.pic.y,0xffe679,3);s.pic.destroy()}return!gone});
     this.eshots=this.eshots.filter(q=>{
@@ -420,7 +421,7 @@ class Stage extends Phaser.Scene{
       if(e.x<cam-160||e.x>cam+W+160){if(e.rifle){e.rifle.line.clear();e.rifle.state='idle'}return true}
       const dx=hx-e.x,near=Math.abs(dx)<430&&Math.abs(b.bottom-e.feet)<130&&!this.locked;e.cool-=dt;e.t-=dt;
       if(e.gone){e.pic.destroy();return false}if(e.kind==='car')this.driveCar(e,dt,dx,b,cam);else
-      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);else if(e.kind==='monkey')this.runMonkey(e,dt,dx,b);else if(e.kind==='sniper'){const seen=/* never in the back: once the hero has passed, he lets him go */e.x>cam+10&&e.x<cam+W-10&&Math.abs(dx)<560;e.dir=this.aimRifle(e.rifle,e.x,e.feet-26,dt,{on:seen&&dx<-50,aim:1000,lock:420,wait:2100,speed:620});e.pic.setFlipX(e.dir<0);if(this.now<e.flash)e.pic.setTintFill(0xffffff);else e.pic.clearTint()}else if(e.kind==='rat'||e.kind==='squirrel')this.runBeast(e,dt,dx);
+      if(e.kind==='drone')this.flyDrone(e,dt,dx,b);else if(e.kind==='monkey')this.runMonkey(e,dt,dx,b);else if(e.kind==='viper')this.runViper(e,dt,dx,b);else if(e.kind==='sniper'){const seen=/* never in the back: once the hero has passed, he lets him go */e.x>cam+10&&e.x<cam+W-10&&Math.abs(dx)<560;e.dir=this.aimRifle(e.rifle,e.x,e.feet-26,dt,{on:seen&&dx<-50,aim:1000,lock:420,wait:2100,speed:620});e.pic.setFlipX(e.dir<0);if(this.now<e.flash)e.pic.setTintFill(0xffffff);else e.pic.clearTint()}else if(e.kind==='rat'||e.kind==='squirrel')this.runBeast(e,dt,dx);
       else if(e.state==='hit'){this.setPic(e.pic,'sold_hit',e.dir,e.feet+2);if(e.t<=0)e.state='walk'}
       else if(e.state==='aim'){ // a clear pause before the shot, so it can be jumped
         this.setPic(e.pic,'sold_shoot',e.dir,e.feet+2);e.pic.setTint(Math.floor(this.now/80)%2&&e.t<350?0xffb0a0:0xffffff);
@@ -494,18 +495,29 @@ class Stage extends Phaser.Scene{
     e.pic.setTexture(air?'monkey_j':'monkey'+(e.state==='walk'?Math.floor(this.now/110)%4:0)).setOrigin(e.dir>0?.42:.58,1).setFlipX(e.dir<0).setScale(1,e.state==='warn'?.86+.04*Math.sin(this.now*.05):1).setY(Math.round(e.feet)+1);
     if(this.now<e.flash)e.pic.setTintFill(0xffffff);else if(e.state==='warn'&&Math.floor(this.now/70)%2)e.pic.setTint(0xff8a70);else e.pic.clearTint();
   }
+  // a viper: slithers about, coils up and flashes when the hero comes close, then shoots along the ground; jump over it or shoot it
+  runViper(e,dt,dx,b){
+    const s=dt/1000,C=Phaser.Math.Clamp;let v=0,k='viper'+Math.floor(this.now/120)%4;
+    if(e.state==='walk'){v=e.dir*54;if(e.x<=Math.max(e.lo,e.a))e.dir=1;if(e.x>=Math.min(e.hi,e.b))e.dir=-1;if(e.cool<=0&&!this.locked&&Math.abs(dx)<230&&Math.abs(b.bottom-e.feet)<110){e.state='warn';e.t=520;Snd.play('hiss')}}
+    else if(e.state==='warn'){k='viper_c';if(e.t>160)e.dir=dx>0?1:-1;if(e.t<=0){e.state='leap';e.t=430;Snd.play('jump')}}
+    else if(e.state==='leap'){k='viper_s';v=e.dir*430;if(e.t<=0){e.state='rest';e.t=700;e.lo=e.x-130;e.hi=e.x+130}}
+    else if(e.t<=0){e.state='walk';e.cool=900}
+    e.x=C(e.x+v*s,e.a,e.b);e.pic.setTexture(k).setFlipX(e.dir<0).setScale(1,e.state==='warn'?.9+.05*Math.sin(this.now*.05):1).setY(Math.round(e.feet)+2);
+    if(e.state==='warn'&&Math.floor(this.now/70)%2)e.pic.setTint(0xff8a70);else e.pic.clearTint();
+  }
   dropBomb(x,y){Snd.play('drop');this.eshots.push({blast:true,soft:0xffb070,g:900,vx:0,vy:30,pic:this.add.image(x,y,'drone_bomb').setDepth(5)})}
   // a small explosion on the ground
   pop(x,y,hurts){Snd.play('box');this.burst(x,y-14,0xff9a3c,12);const p=this.add.image(x,y+4,'boom').setOrigin(.5,1).setScale(.5).setDepth(6);this.time.delayedCall(130,()=>p.destroy());if(hurts)this.hurtBox(x-32,y-46,64,46)}
 
   // ---------------------------------------------------------- boss
   bossRect(){return this.rect(this.boss.x,this.boss.feet,this.boss.kind.w,this.boss.kind.h)}
+  headRect(){const h=this.boss.head;return h&&this.rect(...h)} // a head that has come down can be shot and jumped on too
   startBoss(){
     this.bossOn=true;this.locked=true;this.hero.body.setVelocityX(0);const cam=this.cameras.main;cam.stopFollow();this.tweens.add({targets:cam,scrollX:WORLD-W,scrollY:0,duration:700});
     this.zone(ARENA-20,-300,24,H+300,this.solids);this.zone(WORLD-126,-300,24,H+300,this.solids);
     this.villain.setVisible(true);Snd.music(true,true);say(X.villain,X.stages[stageNo].villainStart,3000);$('#boss span').textContent=X.stages[stageNo].monster;
     const kind=MONSTERS[L.monster];if(L.bossSniper){this.setPic(this.villain,'vil_aim',-1,BASE-108);this.vilRifle=this.rifle(2.1);this.vilRifle.wait=2600;this.aimRifle(this.vilRifle,WORLD-64,BASE-166,0,{on:false})}
-    this.boss={kind,x:ARENA+560,feet:-60,hp:kind.hp,state:'wait',t:0,dir:-1,fighting:false,turn:0};kind.create(this,this.boss);
+    this.boss={kind,x:ARENA+560,feet:kind.rises?BASE+270:-60,hp:kind.hp,state:'wait',t:0,dir:-1,fighting:false,turn:0};kind.create(this,this.boss);
     this.time.delayedCall(2300,()=>{this.boss.state='drop';this.boss.v=0});
   }
   thud(){this.cameras.main.shake(200,.01);Snd.play('slam')}
@@ -519,15 +531,15 @@ class Stage extends Phaser.Scene{
   }
   updateBoss(dt,hero,hit){
     const o=this.boss,b=this.hero.body,rage=o.hp<=o.kind.hp/2,wide=o.kind.air?95:0,lo=ARENA+138-wide,hi=WORLD-262+wide;o.t-=dt;
-    if(o.state==='drop'){o.v+=1500*dt/1000;o.feet+=o.v*dt/1000;const land=BASE+2-(o.kind.air||0);if(o.feet>=land){o.feet=land;if(!o.kind.air){this.cameras.main.shake(350,.014);Snd.play('slam')}this.burst(o.x,BASE,0xf2d592,40);o.state='walk';o.t=900;o.fighting=true;this.locked=false;$('#boss').hidden=false;$('#boss .bar i').style.width='100%'}}
+    if(o.state==='drop'){o.v+=1500*dt/1000;o.feet+=o.kind.rises?-900*dt/1000:o.v*dt/1000;const land=BASE+2-(o.kind.air||0);if(o.kind.rises)this.burst(o.x+Phaser.Math.Between(-60,60),BASE,o.kind.color,2);if(o.kind.rises?o.feet<=land:o.feet>=land){o.feet=land;if(!o.kind.air){this.cameras.main.shake(350,.014);Snd.play('slam')}this.burst(o.x,BASE,0xf2d592,40);o.state='walk';o.t=900;o.fighting=true;this.locked=false;$('#boss').hidden=false;$('#boss .bar i').style.width='100%'}}
     else if(o.fighting)o.kind.think(this,o,dt,rage,lo,hi);
     if(o.state!=='down')o.x=Phaser.Math.Clamp(o.x,lo,hi);if(own('mon_idle'))this.drawOwnMonster(o);else o.kind.draw(this,o,dt);
     // the leader on his rock snipes at the hero while the monster fights, and aims only between its attacks
     if(this.vilRifle&&o.state!=='down')this.aimRifle(this.vilRifle,WORLD-64,BASE-166,dt,{on:o.fighting&&(this.vilRifle.state==='lock'||['walk','rest','stuck'].includes(o.state)),aim:rage?600:750,lock:420,wait:rage?1500:1900,speed:640});
     for(const p of o.parts)if(this.now<o.flash)p.setTintFill(0xffffff);else if(o.warn&&o.state!=='down')p.setTint(0xff9a80);else if(rage&&o.state!=='down')p.setTint(0xffc0b0);else p.clearTint();
     if(o.state!=='down'&&this.villain.texture.key===art('vil_shout'))this.villain.y=BASE-108-(Math.floor(this.now/260)%6===0?4:0);
-    if(o.fighting&&!o.safe&&!this.dead&&hit(hero,this.bossRect())){
-      if(b.velocity.y>40&&b.bottom<o.feet-o.kind.h+42){b.setVelocity(b.velocity.x+(this.hero.x<o.x?-160:160),-560);this.jumping=false;Snd.play('stomp');this.hitBoss(2)}else this.hurt(o.x)}
+    const low=o.head&&hit(hero,this.headRect());if(o.fighting&&!o.safe&&!this.dead&&(low||hit(hero,this.bossRect()))){
+      if(b.velocity.y>40&&b.bottom<o.feet-(low?o.head[3]:o.kind.h)+42){b.setVelocity(b.velocity.x+(this.hero.x<o.x?-160:160),-560);this.jumping=false;Snd.play('stomp');this.hitBoss(2)}else this.hurt(o.x)}
   }
   // your monster pictures: the movement and attacks stay the same, only the drawing changes
   drawOwnMonster(o){
@@ -543,7 +555,7 @@ class Stage extends Phaser.Scene{
     this.time.delayedCall(1400,()=>{if(o.kind.wreck){this.cameras.main.shake(400,.016);Snd.play('slam');for(let i=0;i<9;i++)this.time.delayedCall(i*70,()=>this.pop(o.x+Phaser.Math.Between(-110,110),BASE-Phaser.Math.Between(0,80)));this.tweens.add({targets:o.pic,alpha:0,delay:380,duration:420})}else if(o.kind.flees){o.flee=true;o.dir=-1;const to=WORLD-W-130;this.tweens.add({targets:o,x:to,duration:Math.min(1900,(o.x-to)*2.3)})}else this.tweens.add({targets:o,feet:H+190,duration:700,ease:'Quad.in'});for(let i=0;i<20;i++){const c=this.add.image(o.x,BASE-60,'coin0').setDepth(6);this.tweens.add({targets:c,x:o.x+Phaser.Math.Between(-150,150),y:BASE-Phaser.Math.Between(90,220),duration:420,delay:i*35,ease:'Quad.out',onComplete:()=>{this.addCoin();c.destroy()}})}});
     this.time.delayedCall(1500,()=>say(X.villain,X.stages[stageNo].villainEnd,2400));
     this.time.delayedCall(2700,()=>{this.setPic(this.villain,'vil_run',1,BASE-108);this.tweens.add({targets:this.villain,x:WORLD+120,duration:800})});
-    this.time.delayedCall(3500,()=>{Save.finish(stageNo);PARTY.start(this,()=>{Snd.music(false);Revenue.pause('cityFreed',winScreen)})});
+    this.time.delayedCall(3500,()=>{Save.finish(stageNo);const party=()=>PARTY.start(this,()=>{Snd.music(false);Revenue.pause('cityFreed',winScreen)});if(this.jail)JAIL.start(this,party);else party()});
   }
 }
 

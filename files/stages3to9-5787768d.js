@@ -1,4 +1,4 @@
-// Stages 3-9. Taiz (2), Al-Mahwit (3) and Al-Hudaydah (4) are finished; the others are full length in plain shapes until their art arrives, each with an open space for its monster.
+// Stages 3-9. Stages 2 to 6 (Taiz, Al-Mahwit, Al-Hudaydah, Amran, Hajjah) are finished; the others are full length in plain shapes until their art arrives, each with an open space for its monster.
 // The test copy opens those from the map. When a stage has its monster: give it one and add its number to the list at the end of this file.
 //
 // A stage is written left to right as pieces of ground g(width, height, things) and gaps gap(width, things).
@@ -7,13 +7,13 @@
 const list=()=>[];
 function make(opts,plan){
   const L={gap:'pit',theme:{sky:'sky',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'blank'},decor:[],...opts};
-  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','drones','monkeys','snipers','cars','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
+  for(const k of['ground','platforms','movers','crumbles','boxes','coins','crabs','soldiers','birds','drones','monkeys','snipers','cars','vipers','checkpoints','ropes','wind','fog','boats','fish','rocks','gates','bridges','cannons','springs','blinkers'])L[k]=list();
   let x=0,h=0,high=0;
   const things=(o,w)=>{
     const up=h*48,y=384-up;
     for(const[d,what]of o.box||[])L.boxes.push([x+d,what]);
     for(const[d,u,n,arc]of o.coin||[])L.coins.push([x+d,up+u,n,arc]);
-    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds'],['drone','drones'],['monkey','monkeys'],['car','cars']])for(const d of o[k]||[])L[to].push(x+d);
+    for(const[k,to]of[['crab','crabs'],['sold','soldiers'],['bird','birds'],['drone','drones'],['monkey','monkeys'],['car','cars'],['viper','vipers']])for(const d of o[k]||[])L[to].push(x+d);
     for(const[k,d]of o.decor||[])L.decor.push([k,x+d]);
     for(const[d,house]of o.snipe||[])L.snipers.push([x+d,house]); // on the roof of the house that stands at the same place
     if(o.flag!==undefined)L.checkpoints.push(x+o.flag);
@@ -139,29 +139,29 @@ window.DRAFTS={
     g(10,1,{box:[[3,'heart']],sold:[7],coin:[[2,40,4]],decor:[['amr_wall',5]]});
     g(28,0,{...end,decor:[['amr_tower1',6],['ibb_corn',10],['amr_hay',12.4],['amr_wall',17],['amr_tower2',22.4],['ibb_grass',25]]});
   }),
-  // حجة: rope bridges and cannons
-  6:make({},(g,gap)=>{
-    g(16,0,{coin:[[4,40,4]],box:[[9,'coins']],crab:[11]});
+  // حجة: the fortress on its peak, by night: rope bridges that fall behind the hero, cannons, and vipers. The monster is the giant snake.
+  6:make({monster:'snake',theme:{sky:'sky',far:'blank',mid:'blank',layers:['haj_l0','haj_l1','haj_l2','haj_l3'],glow:0x7484c4,mist:'haj_mist',ground:'haj_ground',fill:'haj_fill',plat:'haj_plat',cliff:'haj_cliff'}},(g,gap)=>{
+    g(17,0,{coin:[[4,40,4]],box:[[8,'coins'],[9,'coins']],viper:[13],decor:[['haj_tower1',3.2],['haj_lamp',6.4],['haj_corn',9.6],['haj_tree1',13]]});
     gap(10,{bridge:1,coin:[[1,60,9]]});
-    g(14,0,{flag:1.5,cannon:[[10,2600]],box:[[4,'coins']]});
-    g(12,1,{sold:[7],coin:[[2,40,4]]});
+    g(15,0,{flag:1.5,cannon:[[11,2600]],box:[[5,'heart']],coin:[[7,40,3]],decor:[['haj_lamp',3.4],['haj_wall',8],['haj_bush',13]]});
+    g(12,1,{sold:[8],plat:[[3,108,3]],coin:[[3.3,140,3]],decor:[['haj_coffee',2],['haj_tower2',6],['haj_grass',9.6]]});
     gap(12,{bridge:1,bird:[7],coin:[[1,60,11]]});
-    g(11,1,{flag:2,crab:[7],box:[[4,'heart']]});
-    g(9,3,{cannon:[[7,2300]],coin:[[2,40,3]]});
+    g(12,1,{flag:1.5,viper:[7],box:[[4,'heart']],decor:[['haj_lamp',3],['haj_tower1',6.4],['haj_corn',9.6]]});
+    g(12,5,{rope:1,cannon:[[10,2500]],box:[[4,'coins']],coin:[[5,40,3]],decor:[['haj_bush',2.6],['haj_wall',6.6]]});
     gap(10,{bridge:1,coin:[[1,60,9]]});
-    g(13,3,{cannon:[[5,2200]],box:[[7,'coins']],sold:[10]});
-    g(9,1,{crab:[4,6],coin:[[2,40,4]]});
+    g(14,5,{flag:1.5,sold:[11],plat:[[5,108,3]],coin:[[5.3,140,3]],box:[[3,'heart']],decor:[['haj_tower2',4.6],['haj_lamp',7.6],['haj_coffee',9.8],['haj_grass',12.4]]});
+    g(11,3,{viper:[6],coin:[[2,40,4]],decor:[['haj_tree1',3],['haj_lamp',7.4]]});
     gap(3,{coin:arc});
-    g(12,1,{flag:2,box:[[4,'heart'],[5,'coffee']],sold:[9]});
+    g(12,1,{box:[[4,'coins'],[5,'coffee']],viper:[8],decor:[['haj_corn',2],['haj_tower1',6.6],['haj_bush',10]]});
     gap(14,{bridge:1,bird:[8],coin:[[1,60,13]]});
-    g(9,1,{cannon:[[6,2200]]});
-    g(11,0,{crab:[4,7],box:[[5,'coins']]});
-    gap(5,{bridge:1}); g(6,0,{flag:1,coin:[[2,40,3]]}); gap(5,{bridge:1}); g(6,0,{coin:[[1,40,3]]}); gap(8,{bridge:1,coin:[[1,60,7]]});
-    g(16,0,{flag:1.5,cannon:[[6,2400]],box:[[8,'coins']],sold:[12]});
-    g(28,0,end);
+    g(14,1,{flag:1.5,cannon:[[9,2400]],box:[[4,'heart']],decor:[['haj_lamp',3],['haj_wall',7.4],['haj_corn',11.6]]});
+    g(12,0,{viper:[4,8],coin:[[2,40,4]],decor:[['haj_tower2',3],['haj_coffee',6.6],['haj_lamp',9.6]]});
+    gap(5,{bridge:1,coin:[[1,60,3]]}); g(6,0,{flag:1,coin:[[2,40,3]],decor:[['haj_lamp',3.4]]}); gap(5,{bridge:1,coin:[[1,60,3]]}); g(7,0,{box:[[3,'coins']],decor:[['haj_grass',2],['haj_bush',5]]}); gap(8,{bridge:1,coin:[[1,60,7]]});
+    g(17,0,{flag:1.5,cannon:[[14,2600]],viper:[9],box:[[4,'heart'],[6,'coins']],decor:[['haj_tower1',4.6],['haj_tree1',8.6],['haj_lamp',11]]});
+    g(28,0,{...end,decor:[['haj_tower2',5.6],['haj_lamp',9.6],['haj_corn',12.4],['haj_wall',17],['haj_lamp',20.6],['haj_tower1',23.6]]});
   }),
   // صنعاء: rooftops, springs and platforms that come and go
-  7:make({monster:'mash',theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'cliff'}},(g,gap)=>{
+  7:make({monster:'mash',prison:true,theme:{sky:'sky2',far:'blank',mid:'blank',ground:'ground_p',fill:'fill_p',plat:'plat2',cliff:'cliff'}},(g,gap)=>{
     g(15,0,{coin:[[4,40,4]],box:[[8,'coins']],spring:1});
     gap(1,{coin:[[-.6,200,1],[-.6,250,1]]});
     g(10,4,{sold:[7],coin:[[2,40,3]]});
@@ -223,5 +223,5 @@ window.DRAFTS={
 };
 for(const n of[7])delete DRAFTS[n].finish; // their monsters are ready, their scenery is not: only the test copy opens them
 // finished stages: open to everyone, in order
-for(const n of[2,3,4,5]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
+for(const n of[2,3,4,5,6]){const s=DRAFTS[n];delete DRAFTS[n];delete s.finish;STAGES.push(s)}
 })();

@@ -215,5 +215,48 @@ window.MONSTERS={
       o.pic.setTexture('carb'+f).setFlipX(o.dir>0).setPosition(Math.round(o.x+(o.jolt||down?Math.sin(st.now*.09)*2:0)),Math.round(o.feet)-(drive&&Math.floor(o.roll/30)%2?2:0)).setAngle(o.state==='stall'?o.dir*1.5:0);
       if(down&&st.now-(o.puff||0)>90){o.puff=st.now;st.burst(o.x+o.dir*70,o.feet-90,0x5a5056,5)}o.warn=o.hot&&Math.floor(st.now/80)%2;
     }},
+
+  // the giant mountain snake: rises out of the ground, lunges at a marked spot, spits venom, thrusts its tail up through the ground and burrows under the hero; when angry it calls two vipers
+  snake:{hp:124,w:112,h:150,color:0xdc5636,rises:true,
+    create(st,o){const im=(k,d)=>st.add.image(0,0,k).setDepth(d);
+      o.spikes=[];o.tails=Array.from({length:6},()=>im('snk_tail',1.5).setOrigin(.5,1).setVisible(false));o.marks=Array.from({length:6},()=>im('mark',6).setOrigin(.5,1).setVisible(false));
+      o.coil=im('snk_coil',4).setOrigin(.5,1);o.body=Array.from({length:26},()=>im('snk_body',4));o.skull=im('snk_head',4.1).setOrigin(.32,.52);o.parts=[o.coil,...o.body,o.skull];o.hx=o.x;o.hy=BASE+100;o.mx=0},
+    think(st,o,dt,rage,lo,hi){
+      const C=Phaser.Math.Clamp,h=st.hero.x,d=h-o.x,s=dt/1000;o.safe=false;o.head=null;o.hot=false;o.open=false;
+      const left=()=>st.enemies.filter(e=>e.kind==='viper'&&e.state!=='ko'&&e.x>ARENA-40).length;
+      // tails: a mark and dust first, then the spike, then it slips back
+      o.spikes=o.spikes.filter(k=>{const was=k.t;k.t+=dt;const up=k.warn;if(was<up&&k.t>=up){st.thud();st.burst(k.x,BASE,0x90a6cc,14)}if(k.t<up&&st.now-(k.puff||0)>70){k.puff=st.now;st.burst(k.x+(Math.random()-.5)*36,BASE,0x90a6cc,2)}
+        k.up=k.t<up?0:Math.min(1,(k.t-up)/90,Math.max(0,(up+720-k.t)/200));if(k.up>.5)st.hurtBox(k.x-15,BASE-108*k.up,30,108*k.up);return k.t<up+720});
+      if(o.state==='walk'){o.dir=toward(st,o);if(Math.abs(d)>250)o.x+=o.dir*(rage?85:60)*s;
+        if(o.t<=0){if(rage&&!o.angry){o.angry=true;o.turn=0}pick(st,o,rage?['call','strike','tails','dig','spit']:['strike','spit','tails','dig'],600);if(o.state==='call'&&left())pick(st,o,['strike'],600);o.go=0;if(o.state==='strike')o.t=rage?600:760;Snd.play('hiss')}}
+      else if(o.state==='strike'){ // rears back over a mark that stops moving, then lunges; its head stays down for a moment
+        if(!o.go){o.hot=o.open=true;if(o.t>300){o.dir=toward(st,o);o.mx=o.x+o.dir*C(Math.abs(d),120,350);o.mx=C(o.mx,ARENA+30,WORLD-150)}if(o.t<=0){o.go=1;o.t=130;Snd.play('jump')}}
+        else if(o.go===1){o.open=true;if(o.t<=0){o.go=2;o.t=rage?480:850;st.thud();st.burst(o.mx,BASE,0x90a6cc,16)}}
+        else{o.head=[o.mx,BASE+2,84,58];if(o.t<=0){if(rage&&!o.shots++){o.go=0;o.t=560;Snd.play('hiss')}else{o.go=0;rest(o,rage?700:1000)}}}}
+      else if(o.state==='spit'){o.dir=toward(st,o);o.open=true;o.hot=!o.shots;if(o.t<=0){const n=o.shots++,f=1.15,off=[0,-125,125,-60,60][n];st.lob('venom',o.hx+o.dir*40,o.hy,(h+off-o.hx-o.dir*40)/f,f);Snd.play('hiss');o.t=rage?210:260;if(o.shots>=(rage?5:3))rest(o,rage?800:1100)}}
+      else if(o.state==='tails'){o.hot=true;if(o.t<=0){let x=C(h+st.hero.body.velocity.x*(o.shots%2?.45:0),ARENA+34,WORLD-160);if(Math.abs(x-o.x)<95)x=o.x+(Math.sign(x-o.x)||1)*95;o.spikes.push({x,t:0,warn:rage?540:680});o.shots++;o.t=rage?430:640;if(o.shots>=(rage?5:3))rest(o,rage?1200:1500)}}
+      else if(o.state==='dig'){o.hot=!o.go;if(!o.go){st.burst(o.x+(Math.random()-.5)*120,BASE,0x90a6cc,3);if(o.t<=200)o.go=1}else{o.feet+=700*s;if(o.feet>=BASE+260){o.state='under';o.t=1600}}}
+      else if(o.state==='under'){o.safe=true;if(o.t>560)o.x+=C(d,-1,1)*Math.min(Math.abs(d),300*s);if(st.now-(o.puff||0)>60){o.puff=st.now;st.burst(o.x+(Math.random()-.5)*110,BASE,0x90a6cc,o.t<560?10:3)}if(o.t<=0){o.state='rise';st.thud()}}
+      else if(o.state==='rise'){o.feet=Math.max(BASE+2,o.feet-1700*s);if(o.feet<=BASE+2){o.go=0;st.burst(o.x,BASE,0x90a6cc,30);rest(o,rage?900:1300)}}
+      else if(o.state==='call'){o.open=o.hot=true;if(o.t<=0){for(const k of[-1,1]){const x=C(o.x+k*150,ARENA+50,WORLD-180);st.addEnemy('viper',x);Object.assign(st.enemies.at(-1),{a:ARENA+36,b:WORLD-160,lo:ARENA+36,hi:WORLD-160,cool:700+k*300,dir:o.dir});st.burst(x,BASE,0xdcc040,12)}rest(o,900)}}
+      else if(o.state==='rest'&&o.t<=0){o.state='walk';o.t=rage?500:950}
+    },
+    draw(st,o,dt){
+      const f=o.dir,down=o.state==='down',low=['wait','drop','under','rise'].includes(o.state)||(o.state==='dig'&&o.go)||(down&&o.feet>BASE+6),t=st.now;
+      const lunge=o.state==='strike'&&o.go;let tx=o.x+f*(52+Math.sin(t*.0021)*12),ty=o.feet-172+Math.sin(t*.0032)*8,q=130;
+      if(o.state==='strike'&&!o.go){tx=o.x-f*34;ty=o.feet-196;q=110}else if(lunge){tx=o.mx-f*8;ty=BASE-30;q=34}else if(down){tx=o.x+f*(74+Math.sin(t*.03)*5);ty=o.feet-86;q=170}
+      if(low&&!down){o.hx=tx;o.hy=ty}else{const k=Math.min(1,dt/q);o.hx+=(tx-o.hx)*k;o.hy+=(ty-o.hy)*k}
+      const jolt=o.hot||down?Math.sin(t*.09)*2:0,x0=o.x,y0=o.feet-36,cx=o.x-f*(lunge?10:54),cy=o.feet-(lunge?190:118),X=o.hx-f*16,Y=o.hy+10;
+      o.coil.setPosition(Math.round(o.x+jolt),Math.round(o.feet));
+      // as many slices as the curve is long, evenly spaced, so the body never comes apart when it stretches
+      const at=k=>{const w=Math.sin(t*.004+k*7)*4*Math.sin(Math.PI*k);return[(1-k)**2*x0+2*(1-k)*k*cx+k*k*X+w,(1-k)**2*y0+2*(1-k)*k*cy+k*k*Y]},pts=[at(0)];let len=0;const run=[0];
+      for(let i=1;i<=40;i++){const p=at(i/40),q=pts[i-1];pts.push(p);run.push(len+=Math.hypot(p[0]-q[0],p[1]-q[1]))}
+      const n=Math.min(o.body.length,Math.max(6,Math.round(len/19)));let j=1;
+      o.body.forEach((p,i)=>{p.setVisible(i<n);if(i>=n)return;const l=len*(i+.3)/n;while(j<40&&run[j]<l)j++;const k=(l-run[j-1])/(run[j]-run[j-1]||1),[ax,ay]=pts[j-1],[bx,by]=pts[j],a=Math.atan2(by-ay,bx-ax);p.setPosition(Math.round(ax+(bx-ax)*k),Math.round(ay+(by-ay)*k)).setFlipX(f<0).setRotation(f>0?a:a+Math.PI).setScale(1.04-.34*i/n)});
+      o.skull.setTexture(o.open||down?'snk_bite':'snk_head').setOrigin(f>0?.32:.68,.52).setFlipX(f<0).setPosition(Math.round(o.hx+jolt),Math.round(o.hy)).setAngle(lunge?f*16:o.state==='strike'?-f*12:down?f*10:Math.sin(t*.0032)*3);
+      for(const p of o.parts)p.setDepth(low?1.5:4);
+      if(down)o.spikes=[];o.tails.forEach((p,i)=>{const k=o.spikes[i];p.setVisible(!!k&&k.up>0);if(k)p.setPosition(Math.round(k.x),Math.round(BASE+122-116*k.up))});
+      const list=o.spikes.filter(k=>k.t<k.warn).map(k=>k.x);if(!down&&((o.state==='strike'&&!o.go)||(o.state==='under'&&o.t<560)))list.push(o.state==='under'?o.x:o.mx);
+      o.marks.forEach((m,i)=>m.setVisible(list[i]!==undefined&&Math.floor(t/70)%2===0).x=list[i]??-999);o.warn=o.hot&&Math.floor(t/80)%2}},
 };
 })();

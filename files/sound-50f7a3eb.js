@@ -22,6 +22,8 @@ window.Snd=(()=>{
     coin:()=>{const t=ac.currentTime;tone(988,988,.07,'square',.09,t);tone(1319,1319,.2,'square',.09,t+.07)},
     box:()=>{noise(.12,.2,900);tone(180,360,.12,'triangle',.25)},stomp:()=>tone(300,70,.15,'square',.18),hit:()=>tone(200,120,.06,'square',.1),
     hurt:()=>tone(420,80,.35,'sawtooth',.17),power:()=>[0,4,7,12].forEach((n,i)=>tone(hz(64+n),hz(64+n),.14,'square',.13,ac.currentTime+i*.07)),
+    hiss:()=>{noise(.42,.13,5200);noise(.2,.08,7600)},
+    creak:()=>{const t=ac.currentTime;tone(150,95,.35,'sawtooth',.12,t);tone(240,130,.3,'square',.05,t+.08);noise(.3,.1,900)},
     horn:()=>{const t=ac.currentTime;for(const d of[0,.26])for(const f of[392,494])tone(f,f,.2,'sawtooth',.09,t+d)},rev:()=>{tone(55,210,.6,'sawtooth',.18);noise(.5,.08,700)},
     snipe:()=>{noise(.22,.4,3400);tone(700,60,.2,'square',.16)},
     roar:()=>{noise(.9,.35,700);tone(150,60,.9,'sawtooth',.2)},
